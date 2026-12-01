@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/*
+ * 디자인 칼라 시스템: main #F2F1EE 60% / second #121214 30% / loud #FF8A1C 10%
+ * main   = 배경·표면 (페이지/카드)
+ * second = 진한 표면·본문 텍스트 (헤더, 본문 글자)
+ * loud   = 포인트 (버튼, 활성 상태, 그래프 주요 선)
+ */
+@theme {
+  /* 세련된 한글 UI 폰트 (Pretendard 변수형, CDN) */
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Noto Sans KR', Roboto, 'Segoe UI', sans-serif;
+
+  /* loud 액센트를 emerald 계열에 매핑해 전 UI에 일괄 적용 */
+  --color-emerald-50: #fff6ed;
+  --color-emerald-100: #ffe9d6;
+  --color-emerald-200: #ffd4ad;
+  --color-emerald-300: #ffb975;
+  --color-emerald-400: #ff9c42;
+  --color-emerald-500: #ff8a1c;
+  --color-emerald-600: #ff8a1c;
+  --color-emerald-700: #e67300;
+  --color-emerald-800: #c46100;
+  --color-emerald-900: #a35100;
+
+  /* second #121214 기준으로 중립색 정렬 (웜 그레이) */
+  --color-slate-50: #faf9f7;
+  --color-slate-100: #f5f4f2;
+  --color-slate-200: #e7e5e2;
+  --color-slate-300: #d6d4d0;
+  --color-slate-400: #a8a5a0;
+  --color-slate-500: #787571;
+  --color-slate-600: #575450;
+  --color-slate-700: #44423f;
+  --color-slate-800: #2b2a28;
+  --color-slate-900: #121214;
+  --color-slate-950: #121214;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: #f2f1ee;
+  color: #121214;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+/* 표면(카드)은 main 위에 얹히는 밝은 면 */
+.surface {
+  background-color: #fbfaf8;
+}
+
+:focus-visible {
+  @apply outline-none ring-2 ring-emerald-500 ring-offset-2;
+  --tw-ring-offset-color: #f2f1ee;
+}

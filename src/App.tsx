@@ -1,0 +1,31 @@
+import { Route, Routes } from 'react-router-dom'
+import { AppLayout } from './components/AppLayout'
+import { DashboardPage } from './pages/Dashboard'
+import { LogsPage } from './pages/Logs'
+import { LogEditPage } from './pages/LogEdit'
+import { TacticsPage } from './pages/Tactics'
+import { TacticEditPage } from './pages/TacticEdit'
+import { MindsetPage } from './pages/Mindset'
+import { AnalyticsPage } from './pages/Analytics'
+import { SettingsPage } from './pages/Settings'
+import { NotFoundPage } from './pages/NotFound'
+
+export default function App() {
+  return (
+    <AppLayout>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/logs" element={<LogsPage />} />
+        <Route path="/logs/new" element={<LogEditPage />} />
+        <Route path="/logs/:id" element={<LogEditPage />} />
+        <Route path="/tactics" element={<TacticsPage />} />
+        <Route path="/tactics/new" element={<TacticEditPage />} />
+        <Route path="/tactics/:id" element={<TacticEditPage />} />
+        <Route path="/mindset" element={<MindsetPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </AppLayout>
+  )
+}
