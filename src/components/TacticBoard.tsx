@@ -1,7 +1,16 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react'
+import {
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type Ref,
+  type TouchEvent as ReactTouchEvent,
+} from 'react'
 import type { BoardArrow, BoardPoint, BoardStroke, BoardText, BoardVector, BoardPlayer, BoardTeam } from '../db/types'
 import { cloneBoard, formationPlayers, FORMATION_OPTIONS } from '../lib/board'
 import { cx, removeById, uid, updateById } from '../lib/utils'
+
+const SUPPORTS_POINTER = typeof window !== 'undefined' && 'PointerEvent' in window
 
 type BoardTool = 'select' | 'pen' | 'highlighter' | 'pass' | 'run' | 'move' | 'player' | 'text' | 'eraser'
 
@@ -35,8 +44,8 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
-function getPoint(event: ReactPointerEvent<SVGSVGElement>): BoardPoint {
-  const rect = event.currentTarget.getBoundingClientRect()
+function getClientPoint(svg: SVGSVGElement, clientX: number, clientY: number): BoardPoint {
+  const rect = svg.getBoundingClientRect()
   // CSS로 크기를 제한하면(레터박스) 실제 렌더 영역이 달라지므로 이를 보정해 좌표를 계산한다.
   const scale = Math.min(rect.width / 960, rect.height / 640)
   const contentWidth = 960 * scale
@@ -44,8 +53,8 @@ function getPoint(event: ReactPointerEvent<SVGSVGElement>): BoardPoint {
   const offsetX = (rect.width - contentWidth) / 2
   const offsetY = (rect.height - contentHeight) / 2
   return {
-    x: clamp01((event.clientX - rect.left - offsetX) / contentWidth),
-    y: clamp01((event.clientY - rect.top - offsetY) / contentHeight),
+    x: clamp01((clientX - rect.left - offsetX) / contentWidth),
+    y: clamp01((clientY - rect.top - offsetY) / contentHeight),
   }
 }
 
@@ -219,9 +228,8 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
     }
   }
 
-  const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+  const startAt = (point: BoardPoint, capture?: () => void) => {
     if (!editable) return
-    const point = getPoint(event)
     if (tool === 'select') return
     if (tool === 'player') {
       addPlayer(point)
@@ -245,7 +253,7 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
       }
       commitChange({ ...value, strokes: [...value.strokes, stroke] })
       setActiveStroke(stroke)
-      event.currentTarget.setPointerCapture(event.pointerId)
+      capture?.()
       return
     }
     if (tool === 'pass' || tool === 'run' || tool === 'move') {
@@ -259,13 +267,12 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
       }
       commitChange({ ...value, arrows: [...value.arrows, arrow] })
       setActiveArrow(arrow)
-      event.currentTarget.setPointerCapture(event.pointerId)
+      capture?.()
     }
   }
 
-  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+  const moveAt = (point: BoardPoint) => {
     if (!editable) return
-    const point = getPoint(event)
     if (activeStroke) {
       applyChange({
         ...value,
@@ -298,10 +305,45 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
     }
   }
 
-  const handlePointerUp = () => {
+  const endInteraction = () => {
     setActiveStroke(null)
     setActiveArrow(null)
     setDragTarget(null)
+  }
+
+  const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const svg = event.currentTarget
+    startAt(getClientPoint(svg, event.clientX, event.clientY), () => svg.setPointerCapture?.(event.pointerId))
+  }
+
+  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    moveAt(getClientPoint(event.currentTarget, event.clientX, event.clientY))
+  }
+
+  const handleTouchStart = (event: ReactTouchEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER || !editable) return
+    const touch = event.touches[0]
+    if (!touch) return
+    event.preventDefault()
+    startAt(getClientPoint(event.currentTarget, touch.clientX, touch.clientY))
+  }
+
+  const handleTouchMove = (event: ReactTouchEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER || !editable) return
+    const touch = event.touches[0]
+    if (!touch) return
+    event.preventDefault()
+    moveAt(getClientPoint(event.currentTarget, touch.clientX, touch.clientY))
+  }
+
+  const handleMouseDown = (event: ReactMouseEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER) return
+    startAt(getClientPoint(event.currentTarget, event.clientX, event.clientY))
+  }
+
+  const handleMouseMove = (event: ReactMouseEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER) return
+    moveAt(getClientPoint(event.currentTarget, event.clientX, event.clientY))
   }
 
   return (
@@ -313,10 +355,18 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
           viewBox="0 0 960 640"
           preserveAspectRatio="xMidYMid meet"
           className="mx-auto max-h-[38vh] w-full touch-none select-none sm:max-h-none"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
+          onPointerDown={SUPPORTS_POINTER ? handlePointerDown : undefined}
+          onPointerMove={SUPPORTS_POINTER ? handlePointerMove : undefined}
+          onPointerUp={SUPPORTS_POINTER ? endInteraction : undefined}
+          onPointerLeave={SUPPORTS_POINTER ? endInteraction : undefined}
+          onTouchStart={!SUPPORTS_POINTER ? handleTouchStart : undefined}
+          onTouchMove={!SUPPORTS_POINTER ? handleTouchMove : undefined}
+          onTouchEnd={!SUPPORTS_POINTER ? endInteraction : undefined}
+          onTouchCancel={!SUPPORTS_POINTER ? endInteraction : undefined}
+          onMouseDown={!SUPPORTS_POINTER ? handleMouseDown : undefined}
+          onMouseMove={!SUPPORTS_POINTER ? handleMouseMove : undefined}
+          onMouseUp={!SUPPORTS_POINTER ? endInteraction : undefined}
+          onMouseLeave={!SUPPORTS_POINTER ? endInteraction : undefined}
         >
           <rect width={960} height={640} fill="#ffffff" />
           <rect x={12} y={12} width={936} height={616} rx={16} fill="#ecfdf5" />
@@ -351,13 +401,38 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
           {value.players.map((player) => (
             <g
               key={player.id}
-              onPointerDown={(event) => {
-                if (!editable) return
-                event.stopPropagation()
-                commitChange(value)
-                setDragTarget({ type: 'player', id: player.id })
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }}
+              onPointerDown={
+                SUPPORTS_POINTER
+                  ? (event) => {
+                      if (!editable) return
+                      event.stopPropagation()
+                      commitChange(value)
+                      setDragTarget({ type: 'player', id: player.id })
+                      event.currentTarget.setPointerCapture?.(event.pointerId)
+                    }
+                  : undefined
+              }
+              onTouchStart={
+                !SUPPORTS_POINTER
+                  ? (event) => {
+                      if (!editable) return
+                      event.stopPropagation()
+                      event.preventDefault()
+                      commitChange(value)
+                      setDragTarget({ type: 'player', id: player.id })
+                    }
+                  : undefined
+              }
+              onMouseDown={
+                !SUPPORTS_POINTER
+                  ? (event) => {
+                      if (!editable) return
+                      event.stopPropagation()
+                      commitChange(value)
+                      setDragTarget({ type: 'player', id: player.id })
+                    }
+                  : undefined
+              }
               style={{ cursor: editable ? 'grab' : 'default' }}
             >
               <circle cx={player.x * 960} cy={player.y * 640} r={18} fill={player.team === 'opponent' ? TEAM_COLORS.opponent : player.color} />
@@ -381,13 +456,38 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
               y={item.y * 640}
               fill={item.color}
               fontSize={item.size}
-              onPointerDown={(event) => {
-                if (!editable) return
-                event.stopPropagation()
-                commitChange(value)
-                setDragTarget({ type: 'text', id: item.id })
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }}
+              onPointerDown={
+                SUPPORTS_POINTER
+                  ? (event) => {
+                      if (!editable) return
+                      event.stopPropagation()
+                      commitChange(value)
+                      setDragTarget({ type: 'text', id: item.id })
+                      event.currentTarget.setPointerCapture?.(event.pointerId)
+                    }
+                  : undefined
+              }
+              onTouchStart={
+                !SUPPORTS_POINTER
+                  ? (event) => {
+                      if (!editable) return
+                      event.stopPropagation()
+                      event.preventDefault()
+                      commitChange(value)
+                      setDragTarget({ type: 'text', id: item.id })
+                    }
+                  : undefined
+              }
+              onMouseDown={
+                !SUPPORTS_POINTER
+                  ? (event) => {
+                      if (!editable) return
+                      event.stopPropagation()
+                      commitChange(value)
+                      setDragTarget({ type: 'text', id: item.id })
+                    }
+                  : undefined
+              }
               style={{ cursor: editable ? 'grab' : 'default' }}
             >
               {item.text}
