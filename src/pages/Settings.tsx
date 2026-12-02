@@ -230,8 +230,8 @@ export function SettingsPage() {
         <Card className="lg:col-span-2">
           <CardHeader title="테마 칼라" />
           <div className="space-y-3 p-4">
-            <p className="text-xs text-slate-500">main(60%) · second(30%) · loud(10%) 칼라 세트를 선택할 수 있습니다.</p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <p className="text-xs text-slate-500">60% Main · 30% Second · 10% Accent 칼라 팔레트를 선택할 수 있습니다.</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {THEME_PALETTES.map((palette) => {
               const active = selectedTheme === palette.id
               return (
@@ -252,9 +252,11 @@ export function SettingsPage() {
                     <span className="text-sm font-semibold text-slate-900">{palette.name}</span>
                     {active ? <span className="text-xs font-semibold text-emerald-700">적용됨</span> : null}
                   </div>
-                  <span className="text-[11px] leading-tight text-slate-500">
-                    {palette.main} / {palette.second} / {palette.loud}
-                  </span>
+                  <div className="text-[11px] leading-relaxed text-slate-500">
+                    <div>60% Main: {palette.mainName} ({palette.main})</div>
+                    <div>30% Second: {palette.secondName} ({palette.second})</div>
+                    <div>10% Accent: {palette.loudName} ({palette.loud})</div>
+                  </div>
                 </button>
               )
             })}

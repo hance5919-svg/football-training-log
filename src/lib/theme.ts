@@ -1,85 +1,97 @@
-export type ThemeId = 'amber' | 'violet' | 'mint' | 'crimson' | 'lime'
+export type ThemeId = 'ricotta' | 'raven' | 'butterscotch' | 'storm' | 'desert' | 'polar'
 
 export interface ThemePalette {
   id: ThemeId
   name: string
+  mainName: string
   main: string
-  mainSurface: string
+  secondName: string
   second: string
+  loudName: string
   loud: string
-  loudHover: string
-  loudSoft: string
-  loudText: string
   onLoud: string
 }
 
 export const THEME_PALETTES: ThemePalette[] = [
   {
-    id: 'amber',
-    name: '오렌지 앰버 (기본)',
-    main: '#F2F1EE',
-    mainSurface: '#FBFAF8',
-    second: '#121214',
-    loud: '#FF8A1C',
-    loudHover: '#E67300',
-    loudSoft: '#FFF6ED',
-    loudText: '#C46100',
-    onLoud: '#121214',
-  },
-  {
-    id: 'violet',
-    name: '일렉트릭 바이올렛',
-    main: '#F1EFF8',
-    mainSurface: '#F9F8FD',
-    second: '#18132E',
-    loud: '#7B4DFF',
-    loudHover: '#6538EB',
-    loudSoft: '#F3EEFF',
-    loudText: '#5B30D9',
+    id: 'ricotta',
+    name: '팔레트 1 · 리코타 크림 베이스',
+    mainName: 'Ricotta Cream',
+    main: '#F0E8D8',
+    secondName: 'Prussian Blue',
+    second: '#1B3350',
+    loudName: 'Lobster Red',
+    loud: '#F03A2A',
     onLoud: '#FFFFFF',
   },
   {
-    id: 'mint',
-    name: '네온 민트',
-    main: '#EDF6F3',
-    mainSurface: '#F7FCFA',
-    second: '#0D1F1C',
-    loud: '#22E3A2',
-    loudHover: '#16C78C',
-    loudSoft: '#EAFCF5',
-    loudText: '#0E8F64',
-    onLoud: '#0D1F1C',
+    id: 'raven',
+    name: '팔레트 2 · 레이븐 틸 다크',
+    mainName: 'Raven Teal',
+    main: '#16292B',
+    secondName: 'Seagrass Grey',
+    second: '#9FB3AB',
+    loudName: 'Apricot Flare',
+    loud: '#FF8A1F',
+    onLoud: '#16292B',
   },
   {
-    id: 'crimson',
-    name: '크림슨 로즈',
-    main: '#F7EFF2',
-    mainSurface: '#FDF9FA',
-    second: '#1F1117',
-    loud: '#F22462',
-    loudHover: '#D61750',
-    loudSoft: '#FFEBF1',
-    loudText: '#C41449',
+    id: 'butterscotch',
+    name: '팔레트 3 · 버터스카치 & 코발트',
+    mainName: 'Butterscotch Gold',
+    main: '#D9A23A',
+    secondName: 'Graphite Ink',
+    second: '#1E1F24',
+    loudName: 'Hyper Cobalt',
+    loud: '#2448FF',
     onLoud: '#FFFFFF',
   },
   {
-    id: 'lime',
-    name: '볼트 라임',
-    main: '#F2F4EC',
-    mainSurface: '#FAFCF6',
-    second: '#141811',
-    loud: '#E8FF3A',
-    loudHover: '#D4EB21',
-    loudSoft: '#FAFFDB',
-    loudText: '#6A7800',
-    onLoud: '#141811',
+    id: 'storm',
+    name: '팔레트 4 · 스톰 그레이',
+    mainName: 'Storm Grey',
+    main: '#5A6068',
+    secondName: 'Matte Black',
+    second: '#1C1D20',
+    loudName: 'Safety Orange',
+    loud: '#FF5F00',
+    onLoud: '#FFFFFF',
+  },
+  {
+    id: 'desert',
+    name: '팔레트 5 · 데저트 샌드',
+    mainName: 'Desert Sand',
+    main: '#D8C3A0',
+    secondName: 'Olive Drab',
+    second: '#5B5E3C',
+    loudName: 'Signal Yellow',
+    loud: '#FFD21F',
+    onLoud: '#2B2D1B',
+  },
+  {
+    id: 'polar',
+    name: '팔레트 6 · 폴라 화이트',
+    mainName: 'Polar White',
+    main: '#F1F3F4',
+    secondName: 'Glacier Blue',
+    second: '#9CC6E0',
+    loudName: 'Racing Red',
+    loud: '#E4002B',
+    onLoud: '#FFFFFF',
   },
 ]
 
 const STORAGE_KEY = 'ftl-theme'
 
 export function isThemeId(value: unknown): value is ThemeId {
-  return value === 'amber' || value === 'violet' || value === 'mint' || value === 'crimson' || value === 'lime'
+  return (
+    value === 'ricotta' ||
+    value === 'raven' ||
+    value === 'butterscotch' ||
+    value === 'storm' ||
+    value === 'desert' ||
+    value === 'polar'
+  )
 }
 
 export function getThemePalette(id?: ThemeId | string | null): ThemePalette {
@@ -87,12 +99,12 @@ export function getThemePalette(id?: ThemeId | string | null): ThemePalette {
 }
 
 export function getStoredThemeId(): ThemeId {
-  if (typeof window === 'undefined') return 'amber'
+  if (typeof window === 'undefined') return 'ricotta'
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    return isThemeId(raw) ? raw : 'amber'
+    return isThemeId(raw) ? raw : 'ricotta'
   } catch {
-    return 'amber'
+    return 'ricotta'
   }
 }
 

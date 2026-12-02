@@ -203,7 +203,7 @@ export interface Profile {
   arousalMax?: number
   benchWeeklyMinutes?: number
   benchWeeklyLoad?: number
-  theme?: 'amber' | 'violet' | 'mint' | 'crimson' | 'lime'
+  theme?: 'ricotta' | 'raven' | 'butterscotch' | 'storm' | 'desert' | 'polar'
   createdAt: number
   updatedAt: number
 }
