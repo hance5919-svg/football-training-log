@@ -21,11 +21,12 @@ import { getStoredThemeId, getThemePalette } from '../lib/theme'
 import { weeklySeries } from '../lib/stats'
 import { Card, CardHeader, EmptyState } from './ui'
 
-/* 칼라 시스템: 선택된 테마 loud / second #121214 / 이전 기간은 회색 점선 */
+/* 칼라 시스템: 선택된 테마 loud / second / 이전 기간은 회색 점선 */
 function getChartColors() {
+  const palette = getThemePalette(getStoredThemeId())
   return {
-    loud: getThemePalette(getStoredThemeId()).loud,
-    second: '#121214',
+    loud: palette.loud,
+    second: palette.second,
     prev: '#a8a5a0',
     stress: '#dc2626',
   }

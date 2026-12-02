@@ -230,7 +230,7 @@ export function SettingsPage() {
         <Card className="lg:col-span-2">
           <CardHeader title="테마 칼라" />
           <div className="space-y-3 p-4">
-            <p className="text-xs text-slate-500">앱 전체 포인트 칼라(10%)를 5가지 중 선택할 수 있습니다.</p>
+            <p className="text-xs text-slate-500">main(60%) · second(30%) · loud(10%) 칼라 세트를 선택할 수 있습니다.</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {THEME_PALETTES.map((palette) => {
               const active = selectedTheme === palette.id
@@ -252,7 +252,9 @@ export function SettingsPage() {
                     <span className="text-sm font-semibold text-slate-900">{palette.name}</span>
                     {active ? <span className="text-xs font-semibold text-emerald-700">적용됨</span> : null}
                   </div>
-                  <span className="text-xs text-slate-500">loud {palette.loud}</span>
+                  <span className="text-[11px] leading-tight text-slate-500">
+                    {palette.main} / {palette.second} / {palette.loud}
+                  </span>
                 </button>
               )
             })}

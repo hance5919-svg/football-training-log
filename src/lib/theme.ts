@@ -4,6 +4,7 @@ export interface ThemePalette {
   id: ThemeId
   name: string
   main: string
+  mainSurface: string
   second: string
   loud: string
   loudHover: string
@@ -17,6 +18,7 @@ export const THEME_PALETTES: ThemePalette[] = [
     id: 'amber',
     name: '오렌지 앰버 (기본)',
     main: '#F2F1EE',
+    mainSurface: '#FBFAF8',
     second: '#121214',
     loud: '#FF8A1C',
     loudHover: '#E67300',
@@ -27,8 +29,9 @@ export const THEME_PALETTES: ThemePalette[] = [
   {
     id: 'violet',
     name: '일렉트릭 바이올렛',
-    main: '#F2F1EE',
-    second: '#121214',
+    main: '#F1EFF8',
+    mainSurface: '#F9F8FD',
+    second: '#18132E',
     loud: '#7B4DFF',
     loudHover: '#6538EB',
     loudSoft: '#F3EEFF',
@@ -38,19 +41,21 @@ export const THEME_PALETTES: ThemePalette[] = [
   {
     id: 'mint',
     name: '네온 민트',
-    main: '#F2F1EE',
-    second: '#121214',
+    main: '#EDF6F3',
+    mainSurface: '#F7FCFA',
+    second: '#0D1F1C',
     loud: '#22E3A2',
     loudHover: '#16C78C',
     loudSoft: '#EAFCF5',
     loudText: '#0E8F64',
-    onLoud: '#121214',
+    onLoud: '#0D1F1C',
   },
   {
     id: 'crimson',
     name: '크림슨 로즈',
-    main: '#F2F1EE',
-    second: '#121214',
+    main: '#F7EFF2',
+    mainSurface: '#FDF9FA',
+    second: '#1F1117',
     loud: '#F22462',
     loudHover: '#D61750',
     loudSoft: '#FFEBF1',
@@ -60,13 +65,14 @@ export const THEME_PALETTES: ThemePalette[] = [
   {
     id: 'lime',
     name: '볼트 라임',
-    main: '#F2F1EE',
-    second: '#121214',
+    main: '#F2F4EC',
+    mainSurface: '#FAFCF6',
+    second: '#141811',
     loud: '#E8FF3A',
     loudHover: '#D4EB21',
     loudSoft: '#FAFFDB',
     loudText: '#6A7800',
-    onLoud: '#121214',
+    onLoud: '#141811',
   },
 ]
 
