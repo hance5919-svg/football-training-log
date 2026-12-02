@@ -8,12 +8,14 @@ import { saveProfile } from '../lib/repo'
 import { Button, Card, CardHeader, Input, Label, PageHeader, Select } from '../components/ui'
 import { downloadBackup, downloadCsvBackup, restoreBackup } from '../lib/backup'
 import { createSampleData } from '../lib/sampleData'
+import { applyTheme, getStoredThemeId, THEME_PALETTES, type ThemeId } from '../lib/theme'
 import { readFileAsText } from '../lib/utils'
 
 export function SettingsPage() {
   const profile = useLiveQuery(() => db.profile.get('me'), [])
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [selectedTheme, setSelectedTheme] = useState<ThemeId>(() => getStoredThemeId())
   const {
     register,
     handleSubmit,
@@ -49,8 +51,20 @@ export function SettingsPage() {
         benchWeeklyMinutes: profile.benchWeeklyMinutes,
         benchWeeklyLoad: profile.benchWeeklyLoad,
       })
+      if (profile.theme) {
+        setSelectedTheme(profile.theme)
+      }
     }
   }, [profile, reset])
+
+  const handleThemeChange = async (themeId: ThemeId) => {
+    setSelectedTheme(themeId)
+    applyTheme(themeId)
+    if (profile) {
+      await db.profile.update('me', { theme: themeId, updatedAt: Date.now() })
+    }
+    setMessage('테마 칼라를 변경했습니다.')
+  }
 
   const submitProfile: SubmitHandler<ProfileFormValues> = async (values) => {
     await saveProfile(
@@ -66,7 +80,8 @@ export function SettingsPage() {
         arousalMax: values.arousalMax,
         benchWeeklyMinutes: values.benchWeeklyMinutes,
         benchWeeklyLoad: values.benchWeeklyLoad,
-        },
+        theme: selectedTheme,
+      },
       profile,
     )
     setMessage('프로필과 주간 목표를 저장했습니다.')
@@ -209,6 +224,39 @@ export function SettingsPage() {
             <p className="text-xs text-slate-500">
               데이터는 이 브라우저의 IndexedDB에 저장됩니다. 기기 변경 전에는 JSON 백업을 권장합니다.
             </p>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader title="테마 칼라" />
+          <div className="space-y-3 p-4">
+            <p className="text-xs text-slate-500">앱 전체 포인트 칼라(10%)를 5가지 중 선택할 수 있습니다.</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {THEME_PALETTES.map((palette) => {
+              const active = selectedTheme === palette.id
+              return (
+                <button
+                  key={palette.id}
+                  type="button"
+                  onClick={() => void handleThemeChange(palette.id)}
+                  className={`flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors ${
+                    active ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex h-6 w-full overflow-hidden rounded-lg border border-slate-200">
+                    <span className="h-full" style={{ width: '60%', backgroundColor: palette.main }} />
+                    <span className="h-full" style={{ width: '30%', backgroundColor: palette.second }} />
+                    <span className="h-full" style={{ width: '10%', backgroundColor: palette.loud }} />
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-sm font-semibold text-slate-900">{palette.name}</span>
+                    {active ? <span className="text-xs font-semibold text-emerald-700">적용됨</span> : null}
+                  </div>
+                  <span className="text-xs text-slate-500">loud {palette.loud}</span>
+                </button>
+              )
+            })}
+            </div>
           </div>
         </Card>
       </div>

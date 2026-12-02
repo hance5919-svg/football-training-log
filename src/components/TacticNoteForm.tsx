@@ -1,8 +1,9 @@
-import { useEffect, useMemo, type Ref } from 'react'
+import { useEffect, useMemo, useState, type Ref } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { BoardVector, TacticNote } from '../db/types'
 import { tacticSchema, type TacticFormValues } from '../lib/schemas'
+import { FORMATION_OPTIONS } from '../lib/board'
 import { todayISO } from '../lib/date'
 import { parseList } from '../lib/utils'
 import { TacticBoard } from './TacticBoard'
@@ -17,8 +18,6 @@ const CATEGORY_OPTIONS = [
   '공수 전환',
   '세트피스',
 ]
-
-const FORMATION_OPTIONS = ['4-4-2', '4-3-3', '3-5-2', '4-2-3-1', '5-3-2']
 
 interface TacticNoteFormProps {
   existing?: TacticNote
@@ -60,14 +59,22 @@ export function TacticNoteForm({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TacticFormValues>({
     resolver: zodResolver(tacticSchema),
     defaultValues: defaults,
   })
 
+  const formationValue = watch('formation')
+  const [isCustomFormation, setIsCustomFormation] = useState(
+    () => Boolean(defaults.formation && !FORMATION_OPTIONS.includes(defaults.formation)),
+  )
+
   useEffect(() => {
     reset(defaults)
+    setIsCustomFormation(Boolean(defaults.formation && !FORMATION_OPTIONS.includes(defaults.formation)))
   }, [defaults, reset])
 
   const submit: SubmitHandler<TacticFormValues> = async (values) => {
@@ -75,7 +82,7 @@ export function TacticNoteForm({
       date: values.date,
       title: values.title.trim(),
       category: values.category,
-      formation: values.formation,
+      formation: values.formation.trim(),
       opponentFormation: values.opponentFormation?.trim() || undefined,
       situation: values.situation?.trim() || undefined,
       principle: values.principle?.trim() || undefined,
@@ -93,7 +100,7 @@ export function TacticNoteForm({
     <form onSubmit={handleSubmit(submit)} className="space-y-6">
       <Card>
         <CardHeader title="전술 보드" />
-        <div className="p-4">
+        <div className="p-2 sm:p-4">
           <TacticBoard value={board} onChange={onBoardChange} svgRef={boardRef} />
         </div>
       </Card>
@@ -120,14 +127,38 @@ export function TacticNoteForm({
             </Select>
           </div>
           <div>
-            <Label htmlFor="formation">우리 포메이션</Label>
-            <Select id="formation" {...register('formation')}>
+            <Label htmlFor="formation-select">우리 포메이션</Label>
+            <Select
+              id="formation-select"
+              value={isCustomFormation ? '__custom__' : FORMATION_OPTIONS.includes(formationValue) ? formationValue : '__custom__'}
+              onChange={(event) => {
+                const selected = event.target.value
+                if (selected === '__custom__') {
+                  setIsCustomFormation(true)
+                  if (FORMATION_OPTIONS.includes(formationValue)) {
+                    setValue('formation', '', { shouldValidate: true })
+                  }
+                } else {
+                  setIsCustomFormation(false)
+                  setValue('formation', selected, { shouldValidate: true })
+                }
+              }}
+            >
               {FORMATION_OPTIONS.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
               ))}
+              <option value="__custom__">직접 입력...</option>
             </Select>
+            {isCustomFormation ? (
+              <Input
+                id="formation"
+                placeholder="예) 3-4-2-1, 4-2-2-2"
+                className="mt-2"
+                {...register('formation')}
+              />
+            ) : null}
           </div>
           <div>
             <Label htmlFor="opponentFormation">상대 포메이션</Label>

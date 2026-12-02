@@ -142,26 +142,41 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
           </div>
           <div>
             <Label htmlFor="title">제목</Label>
-            <Input id="title" placeholder="예) 팀 전술 훈련" {...register('title')} />
+            <Input
+              id="title"
+              placeholder={kind === 'match' ? '예) OO고 주말리그 경기' : '예) 팀 전술 훈련'}
+              {...register('title')}
+            />
           </div>
           <div>
-            <Label htmlFor="type">훈련 유형</Label>
+            <Label htmlFor="type">{kind === 'match' ? '경기 유형' : '훈련 유형'}</Label>
             <Select id="type" {...register('type')}>
-              <option value="team">팀 훈련</option>
-              <option value="individual">개인 훈련</option>
-              <option value="gym">웨이트</option>
-              <option value="recovery">회복</option>
+              {kind === 'match' ? (
+                <>
+                  <option value="team">공식 경기 / 리그</option>
+                  <option value="individual">연습 경기 / 친선전</option>
+                  <option value="gym">자체 청백전</option>
+                  <option value="recovery">토너먼트 / 컵 대회</option>
+                </>
+              ) : (
+                <>
+                  <option value="team">팀 훈련</option>
+                  <option value="individual">개인 훈련</option>
+                  <option value="gym">웨이트</option>
+                  <option value="recovery">회복</option>
+                </>
+              )}
             </Select>
           </div>
           <div>
-            <Label htmlFor="minutes">훈련 시간(분)</Label>
+            <Label htmlFor="minutes">{kind === 'match' ? '경기 시간(분)' : '훈련 시간(분)'}</Label>
             <Input id="minutes" type="number" min={0} max={600} step={5} {...register('minutes')} />
           </div>
           <div>
             <Label htmlFor="rpe">주관적 강도 RPE(1~10)</Label>
             <Input id="rpe" type="number" min={1} max={10} step={1} {...register('rpe')} />
             <p className="mt-1 text-xs text-slate-500">
-              자동 훈련 부하: {load}
+              {kind === 'match' ? '자동 경기 부하' : '자동 훈련 부하'}: {load}
             </p>
           </div>
         </div>

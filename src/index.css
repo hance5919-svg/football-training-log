@@ -70,3 +70,65 @@ h3 {
   @apply outline-none ring-2 ring-emerald-500 ring-offset-2;
   --tw-ring-offset-color: #f2f1ee;
 }
+
+/* 5가지 테마 칼라 오버라이드 (구형 Android 4.4 WebView 호환을 위해 정적 색상으로 정의) */
+[data-theme="violet"] .bg-emerald-500,
+[data-theme="violet"] .bg-emerald-600 { background-color: #7b4dff !important; color: #ffffff !important; }
+[data-theme="violet"] .hover\:bg-emerald-700:hover { background-color: #6538eb !important; }
+[data-theme="violet"] .bg-\[\#ff8a1c\] { background-color: #7b4dff !important; color: #ffffff !important; }
+[data-theme="violet"] .text-\[\#ff8a1c\],
+[data-theme="violet"] .text-emerald-600,
+[data-theme="violet"] .text-emerald-700 { color: #5b30d9 !important; }
+[data-theme="violet"] .border-emerald-500,
+[data-theme="violet"] .border-emerald-600,
+[data-theme="violet"] .focus\:border-emerald-500:focus { border-color: #7b4dff !important; }
+[data-theme="violet"] .border-emerald-200,
+[data-theme="violet"] .border-emerald-300 { border-color: #cbb8ff !important; }
+[data-theme="violet"] .bg-emerald-50,
+[data-theme="violet"] .bg-emerald-100 { background-color: #f3eeff !important; }
+
+[data-theme="mint"] .bg-emerald-500,
+[data-theme="mint"] .bg-emerald-600 { background-color: #22e3a2 !important; color: #121214 !important; }
+[data-theme="mint"] .hover\:bg-emerald-700:hover { background-color: #16c78c !important; }
+[data-theme="mint"] .bg-\[\#ff8a1c\] { background-color: #22e3a2 !important; color: #121214 !important; }
+[data-theme="mint"] .text-\[\#ff8a1c\],
+[data-theme="mint"] .text-emerald-600,
+[data-theme="mint"] .text-emerald-700 { color: #0e8f64 !important; }
+[data-theme="mint"] .border-emerald-500,
+[data-theme="mint"] .border-emerald-600,
+[data-theme="mint"] .focus\:border-emerald-500:focus { border-color: #22e3a2 !important; }
+[data-theme="mint"] .border-emerald-200,
+[data-theme="mint"] .border-emerald-300 { border-color: #a3f5d9 !important; }
+[data-theme="mint"] .bg-emerald-50,
+[data-theme="mint"] .bg-emerald-100 { background-color: #eafcf5 !important; }
+
+[data-theme="crimson"] .bg-emerald-500,
+[data-theme="crimson"] .bg-emerald-600 { background-color: #f22462 !important; color: #ffffff !important; }
+[data-theme="crimson"] .hover\:bg-emerald-700:hover { background-color: #d61750 !important; }
+[data-theme="crimson"] .bg-\[\#ff8a1c\] { background-color: #f22462 !important; color: #ffffff !important; }
+[data-theme="crimson"] .text-\[\#ff8a1c\],
+[data-theme="crimson"] .text-emerald-600,
+[data-theme="crimson"] .text-emerald-700 { color: #c41449 !important; }
+[data-theme="crimson"] .border-emerald-500,
+[data-theme="crimson"] .border-emerald-600,
+[data-theme="crimson"] .focus\:border-emerald-500:focus { border-color: #f22462 !important; }
+[data-theme="crimson"] .border-emerald-200,
+[data-theme="crimson"] .border-emerald-300 { border-color: #fcb3c9 !important; }
+[data-theme="crimson"] .bg-emerald-50,
+[data-theme="crimson"] .bg-emerald-100 { background-color: #ffebf1 !important; }
+
+[data-theme="lime"] .bg-emerald-500,
+[data-theme="lime"] .bg-emerald-600 { background-color: #e8ff3a !important; color: #121214 !important; }
+[data-theme="lime"] .hover\:bg-emerald-700:hover { background-color: #d4eb21 !important; }
+[data-theme="lime"] .bg-\[\#ff8a1c\] { background-color: #e8ff3a !important; color: #121214 !important; }
+[data-theme="lime"] .text-\[\#ff8a1c\],
+[data-theme="lime"] .text-emerald-600,
+[data-theme="lime"] .text-emerald-700 { color: #6a7800 !important; }
+[data-theme="lime"] .border-emerald-500,
+[data-theme="lime"] .border-emerald-600,
+[data-theme="lime"] .focus\:border-emerald-500:focus { border-color: #c2d916 !important; }
+[data-theme="lime"] .border-emerald-200,
+[data-theme="lime"] .border-emerald-300 { border-color: #e4f56c !important; }
+[data-theme="lime"] .bg-emerald-50,
+[data-theme="lime"] .bg-emerald-100 { background-color: #faffdb !important; }
+

@@ -1,6 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db/db'
 import { ensureSeedData } from '../db/seed'
+import { applyTheme, isThemeId } from '../lib/theme'
 import { cx } from '../lib/utils'
 
 const NAV_ITEMS = [
@@ -13,9 +16,17 @@ const NAV_ITEMS = [
 ]
 
 export function AppLayout({ children }: { children: ReactNode }) {
+  const profile = useLiveQuery(() => db.profile.get('me'), [])
+
   useEffect(() => {
     void ensureSeedData()
   }, [])
+
+  useEffect(() => {
+    if (profile?.theme && isThemeId(profile.theme)) {
+      applyTheme(profile.theme)
+    }
+  }, [profile?.theme])
 
   return (
     <div className="min-h-screen bg-[#f2f1ee]">
