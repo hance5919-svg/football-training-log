@@ -1,7 +1,17 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react'
+import {
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type Ref,
+  type TouchEvent as ReactTouchEvent,
+} from 'react'
 import type { BoardArrow, BoardPoint, BoardStroke, BoardText, BoardVector, BoardPlayer, BoardTeam } from '../db/types'
 import { cloneBoard, formationPlayers, FORMATION_OPTIONS } from '../lib/board'
+import { getStoredThemeId, getThemePalette } from '../lib/theme'
 import { cx, removeById, uid, updateById } from '../lib/utils'
+
+const SUPPORTS_POINTER = typeof window !== 'undefined' && 'PointerEvent' in window
 
 type BoardTool = 'select' | 'pen' | 'highlighter' | 'pass' | 'run' | 'move' | 'player' | 'text' | 'eraser'
 
@@ -24,6 +34,10 @@ const TOOLS: Array<{ id: BoardTool; label: string }> = [
   { id: 'eraser', label: '지우개' },
 ]
 
+function getDefaultAccent(): string {
+  return getThemePalette(getStoredThemeId()).loud
+}
+
 const COLORS = ['#ff8a1c', '#121214', '#dc2626', '#2563eb', '#f59e0b']
 
 const TEAM_COLORS: Record<BoardTeam, string> = {
@@ -35,8 +49,8 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
-function getPoint(event: ReactPointerEvent<SVGSVGElement>): BoardPoint {
-  const rect = event.currentTarget.getBoundingClientRect()
+function getClientPoint(svg: SVGSVGElement, clientX: number, clientY: number): BoardPoint {
+  const rect = svg.getBoundingClientRect()
   // CSS로 크기를 제한하면(레터박스) 실제 렌더 영역이 달라지므로 이를 보정해 좌표를 계산한다.
   const scale = Math.min(rect.width / 960, rect.height / 640)
   const contentWidth = 960 * scale
@@ -44,8 +58,8 @@ function getPoint(event: ReactPointerEvent<SVGSVGElement>): BoardPoint {
   const offsetX = (rect.width - contentWidth) / 2
   const offsetY = (rect.height - contentHeight) / 2
   return {
-    x: clamp01((event.clientX - rect.left - offsetX) / contentWidth),
-    y: clamp01((event.clientY - rect.top - offsetY) / contentHeight),
+    x: clamp01((clientX - rect.left - offsetX) / contentWidth),
+    y: clamp01((clientY - rect.top - offsetY) / contentHeight),
   }
 }
 
@@ -173,18 +187,14 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
       number: String(sameTeamCount + 1),
       x: point.x,
       y: point.y,
-      color: TEAM_COLORS[team],
+      color: team === 'ours' ? getDefaultAccent() : TEAM_COLORS.opponent,
       team,
     }
     commitChange({ ...value, players: [...value.players, player] })
   }
 
   const applyFormation = (formation: (typeof FORMATION_OPTIONS)[number]) => {
-    const preset = formationPlayers(formation).map((player) => ({
-      ...player,
-      team,
-      color: TEAM_COLORS[team],
-    }))
+    const preset = formationPlayers(formation, team, getDefaultAccent())
     const otherTeam = value.players.filter((item) => (item.team ?? 'ours') !== team)
     commitChange({ ...value, players: [...preset, ...otherTeam] })
   }
@@ -219,9 +229,8 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
     }
   }
 
-  const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+  const startAt = (point: BoardPoint, capture?: () => void) => {
     if (!editable) return
-    const point = getPoint(event)
     if (tool === 'select') return
     if (tool === 'player') {
       addPlayer(point)
@@ -245,7 +254,7 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
       }
       commitChange({ ...value, strokes: [...value.strokes, stroke] })
       setActiveStroke(stroke)
-      event.currentTarget.setPointerCapture(event.pointerId)
+      capture?.()
       return
     }
     if (tool === 'pass' || tool === 'run' || tool === 'move') {
@@ -259,13 +268,12 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
       }
       commitChange({ ...value, arrows: [...value.arrows, arrow] })
       setActiveArrow(arrow)
-      event.currentTarget.setPointerCapture(event.pointerId)
+      capture?.()
     }
   }
 
-  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+  const moveAt = (point: BoardPoint) => {
     if (!editable) return
-    const point = getPoint(event)
     if (activeStroke) {
       applyChange({
         ...value,
@@ -298,211 +306,308 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
     }
   }
 
-  const handlePointerUp = () => {
+  const endInteraction = () => {
     setActiveStroke(null)
     setActiveArrow(null)
     setDragTarget(null)
   }
 
+  const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const svg = event.currentTarget
+    startAt(getClientPoint(svg, event.clientX, event.clientY), () => svg.setPointerCapture?.(event.pointerId))
+  }
+
+  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    moveAt(getClientPoint(event.currentTarget, event.clientX, event.clientY))
+  }
+
+  const handleTouchStart = (event: ReactTouchEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER || !editable) return
+    const touch = event.touches[0]
+    if (!touch) return
+    event.preventDefault()
+    startAt(getClientPoint(event.currentTarget, touch.clientX, touch.clientY))
+  }
+
+  const handleTouchMove = (event: ReactTouchEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER || !editable) return
+    const touch = event.touches[0]
+    if (!touch) return
+    event.preventDefault()
+    moveAt(getClientPoint(event.currentTarget, touch.clientX, touch.clientY))
+  }
+
+  const handleMouseDown = (event: ReactMouseEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER) return
+    startAt(getClientPoint(event.currentTarget, event.clientX, event.clientY))
+  }
+
+  const handleMouseMove = (event: ReactMouseEvent<SVGSVGElement>) => {
+    if (SUPPORTS_POINTER) return
+    moveAt(getClientPoint(event.currentTarget, event.clientX, event.clientY))
+  }
+
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-      <div className="min-w-0 flex-1">
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <svg
-          ref={setRefs}
-          viewBox="0 0 960 640"
-          preserveAspectRatio="xMidYMid meet"
-          className="mx-auto max-h-[38vh] w-full touch-none select-none sm:max-h-none"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-        >
-          <rect width={960} height={640} fill="#ffffff" />
-          <rect x={12} y={12} width={936} height={616} rx={16} fill="#ecfdf5" />
-          <FieldLines mode={value.mode} />
-
-          {value.strokes.map((stroke) => (
-            <path
-              key={stroke.id}
-              d={toPath(stroke.points)}
-              fill="none"
-              stroke={stroke.color}
-              strokeWidth={stroke.width}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={stroke.kind === 'highlighter' ? 0.4 : 1}
-            />
-          ))}
-
-          {value.arrows.map((arrow) => (
-            <g key={arrow.id} stroke={arrow.color} strokeWidth={arrow.width} fill="none">
-              <line
-                x1={arrow.from.x * 960}
-                y1={arrow.from.y * 640}
-                x2={arrow.to.x * 960}
-                y2={arrow.to.y * 640}
-                strokeDasharray={arrow.kind === 'pass' ? '8 6' : arrow.kind === 'move' ? '2 6' : undefined}
-              />
-              <polygon points={arrowHead(arrow.from, arrow.to)} fill={arrow.color} stroke="none" />
-            </g>
-          ))}
-
-          {value.players.map((player) => (
-            <g
-              key={player.id}
-              onPointerDown={(event) => {
-                if (!editable) return
-                event.stopPropagation()
-                commitChange(value)
-                setDragTarget({ type: 'player', id: player.id })
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }}
-              style={{ cursor: editable ? 'grab' : 'default' }}
-            >
-              <circle cx={player.x * 960} cy={player.y * 640} r={18} fill={player.team === 'opponent' ? TEAM_COLORS.opponent : player.color} />
-              <text
-                x={player.x * 960}
-                y={player.y * 640 + 5}
-                textAnchor="middle"
-                fontSize={14}
-                fill="#ffffff"
-                pointerEvents="none"
-              >
-                {player.number ?? ''}
-              </text>
-            </g>
-          ))}
-
-          {value.texts.map((item) => (
-            <text
-              key={item.id}
-              x={item.x * 960}
-              y={item.y * 640}
-              fill={item.color}
-              fontSize={item.size}
-              onPointerDown={(event) => {
-                if (!editable) return
-                event.stopPropagation()
-                commitChange(value)
-                setDragTarget({ type: 'text', id: item.id })
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }}
-              style={{ cursor: editable ? 'grab' : 'default' }}
-            >
-              {item.text}
-            </text>
-          ))}
-        </svg>
-        </div>
-      </div>
-
+    <div className="flex flex-col gap-3">
       {editable ? (
-        <aside className="flex shrink-0 flex-row flex-wrap items-center gap-2 sm:w-44 sm:flex-col sm:items-stretch sm:gap-3">
-          <div className="flex flex-wrap gap-1 sm:w-full sm:flex-col sm:gap-1">
-            {TOOLS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTool(item.id)}
-                className={cx(
-                  'w-auto rounded-lg border px-2.5 py-1 text-left text-xs transition-colors sm:w-full sm:px-3 sm:py-1.5 sm:text-sm',
-                  tool === item.id
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-                    : 'border-slate-300 bg-white text-slate-700',
-                )}
-              >
-                {item.label}
+        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+              {TOOLS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTool(item.id)}
+                  className={cx(
+                    'rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
+                    tool === item.id
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                      : 'border-slate-300 bg-white text-slate-700',
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1">
+              <button type="button" onClick={undo} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm">
+                실행 취소
               </button>
-            ))}
+              <button type="button" onClick={redo} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm">
+                다시 실행
+              </button>
+              <button type="button" onClick={clearAll} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm">
+                전체 지우기
+              </button>
+            </div>
           </div>
 
-          {tool === 'player' ? (
-            <div className="flex flex-wrap items-center gap-1 sm:w-full sm:flex-col sm:items-stretch sm:gap-1">
-              <span className="text-xs text-slate-500">팀 선택</span>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => setTeam('ours')}
-                  className={cx(
-                    'rounded-lg border px-2.5 py-1 text-xs transition-colors sm:px-3 sm:py-1.5 sm:text-sm',
-                    team === 'ours'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-300 bg-white text-slate-700',
-                  )}
-                >
-                  우리팀
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTeam('opponent')}
-                  className={cx(
-                    'rounded-lg border px-2.5 py-1 text-xs transition-colors sm:px-3 sm:py-1.5 sm:text-sm',
-                    team === 'opponent'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-300 bg-white text-slate-700',
-                  )}
-                >
-                  상대팀
-                </button>
-              </div>
-              <span className="text-xs text-slate-500">포메이션</span>
-              <div className="flex flex-wrap gap-1">
-                {FORMATION_OPTIONS.map((formation) => (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500">색상</span>
+              <div className="flex gap-1.5">
+                {COLORS.map((item) => (
                   <button
-                    key={formation}
+                    key={item}
                     type="button"
-                    onClick={() => applyFormation(formation)}
-                    className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 transition-colors hover:bg-slate-100"
-                  >
-                    {formation}
-                  </button>
+                    aria-label={`색상 ${item}`}
+                    onClick={() => setColor(item)}
+                    className={cx('h-6 w-6 rounded-full border', color === item ? 'border-slate-900 ring-2 ring-slate-400' : 'border-slate-300')}
+                    style={{ backgroundColor: item }}
+                  />
                 ))}
               </div>
             </div>
-          ) : null}
 
-          <div className="flex items-center gap-2 sm:w-full sm:flex-col sm:items-start sm:gap-2">
-            <span className="text-xs text-slate-500">색상</span>
-            <div className="flex gap-2">
-              {COLORS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-label={`색상 ${item}`}
-                  onClick={() => setColor(item)}
-                  className={cx('h-6 w-6 rounded-full border', color === item ? 'border-slate-900' : 'border-slate-300')}
-                  style={{ backgroundColor: item }}
-                />
-              ))}
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500">선 굵기</span>
+              <input
+                type="range"
+                min={1}
+                max={8}
+                value={width}
+                onChange={(event) => setWidth(Number(event.target.value))}
+                className="w-24"
+              />
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 sm:w-full">
-            <span className="text-xs text-slate-500">선 굵기</span>
-            <input
-              type="range"
-              min={1}
-              max={8}
-              value={width}
-              onChange={(event) => setWidth(Number(event.target.value))}
-              className="w-24 sm:w-full"
-            />
+            {tool === 'player' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-slate-500">팀</span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTeam('ours')}
+                    className={cx(
+                      'rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                      team === 'ours'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-300 bg-white text-slate-700',
+                    )}
+                  >
+                    우리팀 (←)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTeam('opponent')}
+                    className={cx(
+                      'rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                      team === 'opponent'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-300 bg-white text-slate-700',
+                    )}
+                  >
+                    상대팀 (→)
+                  </button>
+                </div>
+                <span className="text-xs text-slate-500">포메이션</span>
+                <div className="flex flex-wrap gap-1">
+                  {FORMATION_OPTIONS.map((formation) => (
+                    <button
+                      key={formation}
+                      type="button"
+                      onClick={() => applyFormation(formation)}
+                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 transition-colors hover:bg-slate-100"
+                    >
+                      {formation}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
-
-          <div className="flex gap-1 sm:w-full sm:flex-col sm:gap-1">
-            <button type="button" onClick={undo} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-              실행 취소
-            </button>
-            <button type="button" onClick={redo} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-              다시 실행
-            </button>
-            <button type="button" onClick={clearAll} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-              전체 지우기
-            </button>
-          </div>
-        </aside>
+        </div>
       ) : null}
+
+      <div className="w-full min-w-0">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <svg
+            ref={setRefs}
+            viewBox="0 0 960 640"
+            preserveAspectRatio="xMidYMid meet"
+            className="mx-auto block h-auto max-h-[72vh] w-full touch-none select-none"
+            onPointerDown={SUPPORTS_POINTER ? handlePointerDown : undefined}
+            onPointerMove={SUPPORTS_POINTER ? handlePointerMove : undefined}
+            onPointerUp={SUPPORTS_POINTER ? endInteraction : undefined}
+            onPointerLeave={SUPPORTS_POINTER ? endInteraction : undefined}
+            onTouchStart={!SUPPORTS_POINTER ? handleTouchStart : undefined}
+            onTouchMove={!SUPPORTS_POINTER ? handleTouchMove : undefined}
+            onTouchEnd={!SUPPORTS_POINTER ? endInteraction : undefined}
+            onTouchCancel={!SUPPORTS_POINTER ? endInteraction : undefined}
+            onMouseDown={!SUPPORTS_POINTER ? handleMouseDown : undefined}
+            onMouseMove={!SUPPORTS_POINTER ? handleMouseMove : undefined}
+            onMouseUp={!SUPPORTS_POINTER ? endInteraction : undefined}
+            onMouseLeave={!SUPPORTS_POINTER ? endInteraction : undefined}
+          >
+            <rect width={960} height={640} fill="#ffffff" />
+            <rect x={12} y={12} width={936} height={616} rx={16} fill="#ecfdf5" />
+            <FieldLines mode={value.mode} />
+
+            {value.strokes.map((stroke) => (
+              <path
+                key={stroke.id}
+                d={toPath(stroke.points)}
+                fill="none"
+                stroke={stroke.color}
+                strokeWidth={stroke.width}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={stroke.kind === 'highlighter' ? 0.4 : 1}
+              />
+            ))}
+
+            {value.arrows.map((arrow) => (
+              <g key={arrow.id} stroke={arrow.color} strokeWidth={arrow.width} fill="none">
+                <line
+                  x1={arrow.from.x * 960}
+                  y1={arrow.from.y * 640}
+                  x2={arrow.to.x * 960}
+                  y2={arrow.to.y * 640}
+                  strokeDasharray={arrow.kind === 'pass' ? '8 6' : arrow.kind === 'move' ? '2 6' : undefined}
+                />
+                <polygon points={arrowHead(arrow.from, arrow.to)} fill={arrow.color} stroke="none" />
+              </g>
+            ))}
+
+            {value.players.map((player) => (
+              <g
+                key={player.id}
+                onPointerDown={
+                  SUPPORTS_POINTER
+                    ? (event) => {
+                        if (!editable) return
+                        event.stopPropagation()
+                        commitChange(value)
+                        setDragTarget({ type: 'player', id: player.id })
+                        event.currentTarget.setPointerCapture?.(event.pointerId)
+                      }
+                    : undefined
+                }
+                onTouchStart={
+                  !SUPPORTS_POINTER
+                    ? (event) => {
+                        if (!editable) return
+                        event.stopPropagation()
+                        event.preventDefault()
+                        commitChange(value)
+                        setDragTarget({ type: 'player', id: player.id })
+                      }
+                    : undefined
+                }
+                onMouseDown={
+                  !SUPPORTS_POINTER
+                    ? (event) => {
+                        if (!editable) return
+                        event.stopPropagation()
+                        commitChange(value)
+                        setDragTarget({ type: 'player', id: player.id })
+                      }
+                    : undefined
+                }
+                style={{ cursor: editable ? 'grab' : 'default' }}
+              >
+                <circle cx={player.x * 960} cy={player.y * 640} r={18} fill={player.team === 'opponent' ? TEAM_COLORS.opponent : player.color} />
+                <text
+                  x={player.x * 960}
+                  y={player.y * 640 + 5}
+                  textAnchor="middle"
+                  fontSize={14}
+                  fill="#ffffff"
+                  pointerEvents="none"
+                >
+                  {player.number ?? ''}
+                </text>
+              </g>
+            ))}
+
+            {value.texts.map((item) => (
+              <text
+                key={item.id}
+                x={item.x * 960}
+                y={item.y * 640}
+                fill={item.color}
+                fontSize={item.size}
+                onPointerDown={
+                  SUPPORTS_POINTER
+                    ? (event) => {
+                        if (!editable) return
+                        event.stopPropagation()
+                        commitChange(value)
+                        setDragTarget({ type: 'text', id: item.id })
+                        event.currentTarget.setPointerCapture?.(event.pointerId)
+                      }
+                    : undefined
+                }
+                onTouchStart={
+                  !SUPPORTS_POINTER
+                    ? (event) => {
+                        if (!editable) return
+                        event.stopPropagation()
+                        event.preventDefault()
+                        commitChange(value)
+                        setDragTarget({ type: 'text', id: item.id })
+                      }
+                    : undefined
+                }
+                onMouseDown={
+                  !SUPPORTS_POINTER
+                    ? (event) => {
+                        if (!editable) return
+                        event.stopPropagation()
+                        commitChange(value)
+                        setDragTarget({ type: 'text', id: item.id })
+                      }
+                    : undefined
+                }
+                style={{ cursor: editable ? 'grab' : 'default' }}
+              >
+                {item.text}
+              </text>
+            ))}
+          </svg>
+        </div>
+      </div>
     </div>
   )
 }

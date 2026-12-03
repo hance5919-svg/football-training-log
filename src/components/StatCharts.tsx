@@ -17,16 +17,22 @@ import { db } from '../db/db'
 import type { LogEntry } from '../db/types'
 import { TYPE_LABEL } from '../lib/labels'
 import { formatShortDate, formatWeekRange, startOfWeekISO } from '../lib/date'
+import { getStoredThemeId, getThemePalette } from '../lib/theme'
 import { weeklySeries } from '../lib/stats'
 import { Card, CardHeader, EmptyState } from './ui'
 
-/* 칼라 시스템: loud #FF8A1C / second #121214 / 이전 기간은 회색 점선 */
-const C = {
-  loud: '#ff8a1c',
-  second: '#121214',
-  prev: '#a8a5a0',
-  stress: '#dc2626',
+/* 칼라 시스템: 선택된 테마 loud / second / 이전 기간은 회색 점선 */
+function getChartColors() {
+  const palette = getThemePalette(getStoredThemeId())
+  return {
+    loud: palette.loud,
+    second: palette.second,
+    prev: '#a8a5a0',
+    stress: '#dc2626',
+  }
 }
+
+const C = getChartColors()
 
 const TYPES = ['team', 'individual', 'gym', 'recovery'] as const
 

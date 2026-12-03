@@ -39,6 +39,15 @@ export function downloadTextFile(
   content: string,
   type = 'application/json;charset=utf-8',
 ): void {
+  const bridge = (
+    window as unknown as {
+      AndroidBridge?: { saveFile?: (name: string, data: string, mimeType: string) => boolean }
+    }
+  ).AndroidBridge
+  if (bridge && typeof bridge.saveFile === 'function') {
+    const saved = bridge.saveFile(filename, content, type)
+    if (saved) return
+  }
   const blob = new Blob([content], { type })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
