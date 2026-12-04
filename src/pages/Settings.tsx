@@ -11,6 +11,7 @@ import { downloadBackup, downloadCsvBackup, restoreBackup } from '../lib/backup'
 import { createSampleData } from '../lib/sampleData'
 import { readFileAsText } from '../lib/utils'
 import { generatePlayerCode } from '../lib/share'
+import { TeamServerCard } from '../components/TeamServerCard'
 
 export function SettingsPage() {
   const profile = useLiveQuery(() => db.profile.get('me'), [])
@@ -81,6 +82,9 @@ export function SettingsPage() {
         positionGroup: values.positionGroup as PositionGroup | undefined,
         shareWellness: Boolean(values.shareWellness),
         playerCode: profile?.playerCode ?? generatePlayerCode(),
+        serverUrl: profile?.serverUrl,
+        teamCode: profile?.teamCode,
+        coachKey: profile?.coachKey,
       },
       profile,
     )
@@ -225,6 +229,8 @@ export function SettingsPage() {
             </div>
           </form>
         </Card>
+
+        <TeamServerCard profile={profile} />
 
         <Card>
           <CardHeader title="데이터 관리" />

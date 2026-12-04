@@ -269,6 +269,12 @@ export interface Profile {
   playerCode?: string
   /** 공유 파일에 멘탈·컨디션 주간 평균을 포함할지 (기본: 포함 안 함) */
   shareWellness?: boolean
+  /** 팀 공유 서버 주소 (비우면 앱과 같은 주소의 /api) */
+  serverUrl?: string
+  /** 팀 코드 (예: T-AB12CD). 선수·코치 모두 사용 */
+  teamCode?: string
+  /** 코치 전용 비밀 키. 이 기기에만 저장 */
+  coachKey?: string
   createdAt: number
   updatedAt: number
 }

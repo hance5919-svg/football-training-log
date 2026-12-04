@@ -11,7 +11,7 @@ import tailwindcss from '@tailwindcss/vite'
 function offlineServiceWorker(): Plugin {
   return {
     name: 'ftl-offline-sw',
-    apply: 'build',
+    apply: (_config, env) => env.command === 'build' && !env.isSsrBuild,
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle).filter((name) => !name.endsWith('.map'))
       const assets = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
@@ -27,11 +27,16 @@ function offlineServiceWorker(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), tailwindcss(), offlineServiceWorker()],
+  // 공유 API 서버(npm run build:server)는 의존성을 모두 묶어 node 하나로 실행되게 한다
+  publicDir: isSsrBuild ? false : 'public',
+  ssr: { noExternal: true },
+  // 개발 중에는 npm run build:server && PORT=8787 npm run start:server 로 API 를 띄우면 /api 가 연결된다
+  server: { proxy: { '/api': 'http://localhost:8787' } },
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.ts',
   },
-})
+}))

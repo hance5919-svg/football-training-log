@@ -7,6 +7,7 @@ import { FOCUS_AREAS } from '../lib/pdca'
 import { importTeamMember, saveTeamPlan } from '../lib/repo'
 import { buildTeamShareFile, loadSpike, MIN_TEAM_SIZE, parsePlayerShareFile, recentAverage } from '../lib/share'
 import { downloadTextFile, readFileAsText, uid } from '../lib/utils'
+import { fetchMembers, uploadTeam } from '../lib/sync'
 import { Badge, Button, Card, CardHeader, ChipPicker, Input, PageHeader, Select, StatTile } from '../components/ui'
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일']
@@ -155,6 +156,27 @@ export function CoachPage() {
   const [message, setMessage] = useState<string | null>(null)
   const views = useMemo(() => members.map(viewOf).sort((a, b) => b.load - a.load), [members])
   const latestPlan = plans[0]
+  const profile = useLiveQuery(() => db.profile.get('me'), [])
+  const connected = Boolean(profile?.teamCode && profile.coachKey)
+
+  const pullFromServer = async () => {
+    try {
+      const files = await fetchMembers(profile!)
+      for (const file of files) await importTeamMember(file)
+      setMessage(`서버에서 선수 ${files.length}명의 요약을 불러왔어요.`)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '불러오지 못했어요.')
+    }
+  }
+
+  const pushToServer = async () => {
+    try {
+      await uploadTeam(profile!, buildTeamShareFile(members, latestPlan))
+      setMessage('팀 평균과 팀 계획을 서버에 올렸어요. 선수들이 ‘서버와 주고받기’를 누르면 받아요.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '올리지 못했어요.')
+    }
+  }
 
   const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])]
@@ -215,11 +237,21 @@ export function CoachPage() {
         <CardHeader
           title="선수별 현황"
           action={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              {connected ? (
+                <>
+                  <Button size="sm" onClick={() => void pullFromServer()}>
+                    🌐 서버에서 불러오기
+                  </Button>
+                  <Button size="sm" onClick={() => void pushToServer()} disabled={members.length < MIN_TEAM_SIZE}>
+                    🌐 팀 정보 올리기
+                  </Button>
+                </>
+              ) : null}
               <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-                선수 요약 불러오기
+                파일 불러오기
               </Button>
-              <Button size="sm" onClick={exportTeam} disabled={members.length < MIN_TEAM_SIZE}>
+              <Button size="sm" variant="secondary" onClick={exportTeam} disabled={members.length < MIN_TEAM_SIZE}>
                 팀 파일 만들기
               </Button>
             </div>
@@ -229,7 +261,11 @@ export function CoachPage() {
         {message ? <p className="mx-4 mt-3 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-700">{message}</p> : null}
         <div className="overflow-x-auto p-4">
           {views.length === 0 ? (
-            <p className="text-sm text-slate-500">선수들이 ‘비교 → 익명 요약 파일 만들기’로 보낸 파일을 불러오세요. 여러 개를 한 번에 고를 수 있어요.</p>
+            <p className="text-sm text-slate-500">
+              {connected
+                ? '‘서버에서 불러오기’를 누르면 팀 코드로 요약을 보낸 선수들이 보여요.'
+                : '설정에서 ‘새 팀 만들기’로 팀 서버를 쓰거나, 선수들이 보낸 요약 파일을 불러오세요(여러 개 선택 가능).'}
+            </p>
           ) : (
             <table className="w-full min-w-[720px] text-left text-xs">
               <thead className="text-slate-500">

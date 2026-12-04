@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:server": "vite build --ssr server/node.ts --outDir dist-server",
+    "start:server": "node dist-server/node.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
