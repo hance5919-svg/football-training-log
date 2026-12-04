@@ -9,12 +9,20 @@ import { MindsetPage } from './pages/Mindset'
 import { AnalyticsPage } from './pages/Analytics'
 import { SettingsPage } from './pages/Settings'
 import { NotFoundPage } from './pages/NotFound'
+import { QuickLogPage } from './pages/QuickLog'
+import { GrowthPage } from './pages/Growth'
+import { ComparePage } from './pages/Compare'
+import { CoachPage } from './pages/Coach'
 
 export default function App() {
   return (
     <AppLayout>
       <Routes>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/quick" element={<QuickLogPage />} />
+        <Route path="/growth" element={<GrowthPage />} />
+        <Route path="/compare" element={<ComparePage />} />
+        <Route path="/coach" element={<CoachPage />} />
         <Route path="/logs" element={<LogsPage />} />
         <Route path="/logs/new" element={<LogEditPage />} />
         <Route path="/logs/:id" element={<LogEditPage />} />

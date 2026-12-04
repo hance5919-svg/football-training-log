@@ -3,12 +3,14 @@ import { useForm, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import type { AgeGroup, AppRole, PositionGroup } from '../db/types'
 import { profileSchema, type ProfileFormValues } from '../lib/schemas'
 import { saveProfile } from '../lib/repo'
 import { Button, Card, CardHeader, Input, Label, PageHeader, Select } from '../components/ui'
 import { downloadBackup, downloadCsvBackup, restoreBackup } from '../lib/backup'
 import { createSampleData } from '../lib/sampleData'
 import { readFileAsText } from '../lib/utils'
+import { generatePlayerCode } from '../lib/share'
 
 export function SettingsPage() {
   const profile = useLiveQuery(() => db.profile.get('me'), [])
@@ -32,6 +34,10 @@ export function SettingsPage() {
       arousalMax: profile?.arousalMax,
       benchWeeklyMinutes: profile?.benchWeeklyMinutes,
       benchWeeklyLoad: profile?.benchWeeklyLoad,
+      role: profile?.role ?? 'player',
+      ageGroup: profile?.ageGroup,
+      positionGroup: profile?.positionGroup,
+      shareWellness: profile?.shareWellness ?? false,
     },
   })
 
@@ -48,6 +54,10 @@ export function SettingsPage() {
         arousalMax: profile.arousalMax,
         benchWeeklyMinutes: profile.benchWeeklyMinutes,
         benchWeeklyLoad: profile.benchWeeklyLoad,
+        role: profile.role ?? 'player',
+        ageGroup: profile.ageGroup,
+        positionGroup: profile.positionGroup,
+        shareWellness: profile.shareWellness ?? false,
       })
     }
   }, [profile, reset])
@@ -58,7 +68,7 @@ export function SettingsPage() {
         key: 'me',
         name: values.name.trim(),
         position: values.position.trim(),
-        team: values.team.trim(),
+        team: values.team?.trim() ?? '',
         foot: values.foot?.trim() || undefined,
         weeklyTargetMinutes: Number(values.weeklyTargetMinutes),
         weeklyTargetCount: Number(values.weeklyTargetCount),
@@ -66,7 +76,12 @@ export function SettingsPage() {
         arousalMax: values.arousalMax,
         benchWeeklyMinutes: values.benchWeeklyMinutes,
         benchWeeklyLoad: values.benchWeeklyLoad,
-        },
+        role: (values.role as AppRole | undefined) ?? 'player',
+        ageGroup: values.ageGroup as AgeGroup | undefined,
+        positionGroup: values.positionGroup as PositionGroup | undefined,
+        shareWellness: Boolean(values.shareWellness),
+        playerCode: profile?.playerCode ?? generatePlayerCode(),
+      },
       profile,
     )
     setMessage('프로필과 주간 목표를 저장했습니다.')
@@ -96,15 +111,9 @@ export function SettingsPage() {
     if (!window.confirm('모든 기록과 설정을 삭제할까요? 이 작업은 되돌릴 수 없습니다.')) return
     await db.transaction(
       'rw',
-      [db.profile, db.logs, db.tacticNotes, db.mindsetRoutines, db.weeklyReviews],
+      db.tables,
       async () => {
-        await Promise.all([
-          db.profile.clear(),
-          db.logs.clear(),
-          db.tacticNotes.clear(),
-          db.mindsetRoutines.clear(),
-          db.weeklyReviews.clear(),
-        ])
+        await Promise.all(db.tables.map((table) => table.clear()))
       },
     )
     setMessage('모든 데이터를 초기화했습니다.')
@@ -119,15 +128,42 @@ export function SettingsPage() {
           <CardHeader title="선수 프로필" />
           <form onSubmit={(event) => void handleSubmit(submitProfile)(event)} className="grid gap-4 p-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="name">이름</Label>
-              <Input id="name" {...register('name')} />
+              <Label htmlFor="role">사용자 유형</Label>
+              <Select id="role" {...register('role')}>
+                <option value="player">선수</option>
+                <option value="coach">감독·코치·멘탈코치</option>
+              </Select>
             </div>
             <div>
-              <Label htmlFor="position">포지션</Label>
-              <Input id="position" {...register('position')} />
+              <Label htmlFor="name">닉네임</Label>
+              <Input id="name" placeholder="실명 대신 별명 추천" {...register('name')} />
             </div>
             <div>
-              <Label htmlFor="team">팀/학교</Label>
+              <Label htmlFor="ageGroup">연령대</Label>
+              <Select id="ageGroup" {...register('ageGroup')}>
+                <option value="">선택</option>
+                <option value="U12">U-12</option>
+                <option value="U15">U-15</option>
+                <option value="U18">U-18</option>
+                <option value="adult">성인</option>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="positionGroup">포지션 그룹</Label>
+              <Select id="positionGroup" {...register('positionGroup')}>
+                <option value="">선택</option>
+                <option value="GK">골키퍼</option>
+                <option value="DF">수비수</option>
+                <option value="MF">미드필더</option>
+                <option value="FW">공격수</option>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="position">세부 포지션 (내 기기에만 저장)</Label>
+              <Input id="position" placeholder="예) 왼쪽 윙어" {...register('position')} />
+            </div>
+            <div>
+              <Label htmlFor="team">팀 (내 기기에만 저장, 선택)</Label>
               <Input id="team" {...register('team')} />
             </div>
             <div>
@@ -157,15 +193,26 @@ export function SettingsPage() {
             </div>
             <div>
               <Label htmlFor="benchWeeklyMinutes">비교 기준: 프로 주간 훈련 시간(분)</Label>
-              <Input id="benchWeeklyMinutes" type="number" min={0} placeholder="예) 1200" {...register('benchWeeklyMinutes')} />
+              <Input id="benchWeeklyMinutes" type="number" min={0} placeholder="예) 453 (유럽 U15 아카데미)" {...register('benchWeeklyMinutes')} />
             </div>
             <div>
               <Label htmlFor="benchWeeklyLoad">비교 기준: 프로 주간 부하</Label>
-              <Input id="benchWeeklyLoad" type="number" min={0} placeholder="예) 6000" {...register('benchWeeklyLoad')} />
+              <Input id="benchWeeklyLoad" type="number" min={0} placeholder="예) 1991 (유럽 U15 아카데미)" {...register('benchWeeklyLoad')} />
             </div>
             <p className="sm:col-span-2 text-xs text-slate-500">
-              각성도 존은 경기 전 나에게 맞는 긴장 수준이고, 비교 기준치는 공개 자료 기반의 대략적인 참고치입니다. 그래프의 참고선으로 사용되며 언제든 수정할 수 있습니다.
+              각성도 존은 경기 전 나에게 맞는 긴장 수준이고, 비교 기준치는 그래프 참고선입니다. 출처가 있는 기준값은 ‘비교’ 메뉴에서 볼 수 있어요.
             </p>
+            <label className="sm:col-span-2 flex items-start gap-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+              <input type="checkbox" className="mt-0.5 h-4 w-4" {...register('shareWellness')} />
+              <span>
+                코치에게 보내는 익명 요약에 <b>컨디션·멘탈 주간 평균</b>(1~5점)을 포함할게요. 끄면 훈련 시간·부하·회고율만 공유돼요.
+              </span>
+            </label>
+            {profile?.playerCode ? (
+              <p className="sm:col-span-2 text-xs text-slate-500">
+                내 익명 코드: <b className="font-mono">{profile.playerCode}</b> · 팀 공유 파일에는 이름 대신 이 코드만 들어가요.
+              </p>
+            ) : null}
             {errors.name || errors.position || errors.team ? (
               <div className="sm:col-span-2 text-sm text-red-600">
                 {errors.name?.message ?? errors.position?.message ?? errors.team?.message}
@@ -207,7 +254,7 @@ export function SettingsPage() {
               </Button>
             </div>
             <p className="text-xs text-slate-500">
-              데이터는 이 브라우저의 IndexedDB에 저장됩니다. 기기 변경 전에는 JSON 백업을 권장합니다.
+              데이터는 이 기기(브라우저) 안에만 저장되고 인터넷 없이도 동작합니다. 서버로 전송되지 않으니 기기 변경 전에는 JSON 백업을 권장합니다.
             </p>
           </div>
         </Card>

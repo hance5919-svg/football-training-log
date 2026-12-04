@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# VPN/WireGuard 설정과 키는 절대 커밋하지 않는다
+*.conf
+!deploy/nginx.conf
+*.key
+.env*

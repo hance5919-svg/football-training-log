@@ -1,0 +1,21 @@
+{
+  "name": "90+ 훈련일지",
+  "short_name": "90+",
+  "description": "기록 → 회고 → 개선 → 검증. 유소년 축구선수를 위한 훈련일지",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f1ee",
+  "theme_color": "#121214",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "30초 기록", "url": "/quick" },
+    { "name": "성장 사이클", "url": "/growth" }
+  ]
+}

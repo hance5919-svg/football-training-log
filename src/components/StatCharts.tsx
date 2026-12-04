@@ -1,3 +1,4 @@
+import { defaultBenchmarkFor } from '../lib/benchmarks'
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -47,8 +48,10 @@ export function StatCharts({ logs, range = 4 }: StatChartsProps) {
   const profile = useLiveQuery(() => db.profile.get('me'), [])
   const series = useMemo(() => weeklySeries(logs, range), [logs, range])
   const prevSeries = useMemo(() => weeklySeries(logs, range, range), [logs, range])
-  const benchMinutes = profile?.benchWeeklyMinutes ?? 1200
-  const benchLoad = profile?.benchWeeklyLoad ?? 6000
+  // 직접 입력하지 않았다면 연령대에 맞는 출처 있는 기준값(lib/benchmarks.ts)을 쓴다.
+  const fallback = defaultBenchmarkFor(profile?.ageGroup)
+  const benchMinutes = profile?.benchWeeklyMinutes ?? fallback.weeklyMinutes
+  const benchLoad = profile?.benchWeeklyLoad ?? fallback.weeklyLoad
 
   const chartData = useMemo(
     () =>
@@ -114,7 +117,7 @@ export function StatCharts({ logs, range = 4 }: StatChartsProps) {
                 stroke={C.second}
                 strokeDasharray="6 4"
                 ifOverflow="extendDomain"
-                label={{ value: '프로 참고(시간)', position: 'insideTopLeft', fill: '#787571', fontSize: 11 }}
+                label={{ value: '엘리트 참고(시간)', position: 'insideTopLeft', fill: '#787571', fontSize: 11 }}
               />
               <ReferenceLine
                 yAxisId="load"
@@ -122,7 +125,7 @@ export function StatCharts({ logs, range = 4 }: StatChartsProps) {
                 stroke={C.second}
                 strokeDasharray="6 4"
                 ifOverflow="extendDomain"
-                label={{ value: '프로 참고(부하)', position: 'insideTopRight', fill: '#787571', fontSize: 11 }}
+                label={{ value: '엘리트 참고(부하)', position: 'insideTopRight', fill: '#787571', fontSize: 11 }}
               />
               <Line yAxisId="minutes" type="monotone" dataKey="minutes" name="훈련 시간(분)" stroke={C.loud} strokeWidth={2} dot={false} />
               <Line yAxisId="load" type="monotone" dataKey="load" name="훈련 부하" stroke={C.second} strokeWidth={2} dot={false} />

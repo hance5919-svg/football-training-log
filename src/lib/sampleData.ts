@@ -75,7 +75,7 @@ export async function createSampleData(): Promise<void> {
       improvements: '아웃스윙 상황에서 마크가 늦었다.',
       nextAction: '수비 전환 시 라인 정리 우선 판단',
       tags: ['리그', '사이드'],
-      condition: { sleepHours: 6.5, fatigue: 4, soreness: 3, pain: true, painArea: '오른쪽 햄스트링' },
+      condition: { sleepHours: 6.5, fatigue: 4, soreness: 3, pain: true },
       mind: { confidence: 5, focus: 4, stress: 3, emotions: ['의욕적', '예민함'], memo: '후반에 집중이 흔들렸다.' },
       selfAssessment: '7/10',
       videoUrl: 'https://example.com/highlight',

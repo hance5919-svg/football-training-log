@@ -2,7 +2,11 @@ import type { Table } from 'dexie'
 import { db } from '../db/db'
 import type {
   CopingPlan,
+  Experiment,
   LogEntry,
+  PlayerShareFile,
+  TeamPlan,
+  TeamShareFile,
   MindGoal,
   MindsetRoutine,
   Profile,
@@ -106,4 +110,35 @@ export async function saveProfile(
   existing?: Profile,
 ): Promise<void> {
   await db.profile.put({ ...profile, ...stamps(existing) })
+}
+
+export async function saveExperiment(
+  exp: Omit<Experiment, 'id' | 'createdAt' | 'updatedAt'>,
+  existing?: Experiment,
+): Promise<void> {
+  await putOrAdd(db.experiments, { ...exp, id: existing?.id, ...stamps(existing) })
+}
+
+export async function saveTeamPlan(
+  plan: Omit<TeamPlan, 'id' | 'createdAt' | 'updatedAt'>,
+  existing?: TeamPlan,
+): Promise<void> {
+  await putOrAdd(db.teamPlans, { ...plan, id: existing?.id, ...stamps(existing) })
+}
+
+/** 코치 기기: 같은 익명 코드면 최신 요약으로 교체하고, 코치 메모는 유지한다. */
+export async function importTeamMember(file: PlayerShareFile): Promise<void> {
+  const existing = await db.teamMembers.get(file.playerCode)
+  await db.teamMembers.put({
+    playerCode: file.playerCode,
+    ageGroup: file.ageGroup,
+    positionGroup: file.positionGroup,
+    weeks: file.weeks,
+    importedAt: Date.now(),
+    coachAlias: existing?.coachAlias,
+  })
+}
+
+export async function saveTeamSnapshot(data: TeamShareFile): Promise<void> {
+  await db.teamSnapshot.put({ key: 'team', data, importedAt: Date.now() })
 }

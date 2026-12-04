@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type {
   CopingPlan,
+  Experiment,
   LogEntry,
   MindGoal,
   MindHabit,
@@ -8,6 +9,9 @@ import type {
   Profile,
   ScheduleItem,
   TacticNote,
+  TeamMemberSummary,
+  TeamPlan,
+  TeamSnapshot,
   WeeklyReview,
 } from './types'
 
@@ -21,6 +25,10 @@ export class FootballLogDB extends Dexie {
   copingPlans!: Table<CopingPlan, number>
   mindGoals!: Table<MindGoal, number>
   mindHabits!: Table<MindHabit, number>
+  experiments!: Table<Experiment, number>
+  teamMembers!: Table<TeamMemberSummary, string>
+  teamPlans!: Table<TeamPlan, number>
+  teamSnapshot!: Table<TeamSnapshot, string>
 
   constructor() {
     super('football-training-log')
@@ -39,6 +47,22 @@ export class FootballLogDB extends Dexie {
       mindGoals: '++id',
       mindHabits: '++id, date, label',
     })
+    this.version(4)
+      .stores({
+        experiments: '++id, status, startDate',
+        teamMembers: 'playerCode',
+        teamPlans: '++id, weekStart',
+        teamSnapshot: 'key',
+      })
+      .upgrade(async (tx) => {
+        // 민감정보 정리: 통증 부위 같은 건강 상세 메모는 저장하지 않는다.
+        await tx
+          .table('logs')
+          .toCollection()
+          .modify((log: { condition?: { painArea?: string } }) => {
+            if (log.condition && 'painArea' in log.condition) delete log.condition.painArea
+          })
+      })
   }
 }
 
