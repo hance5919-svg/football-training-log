@@ -11,13 +11,15 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "build:server": "vite build --ssr server/node.ts --outDir dist-server",
-    "start:server": "node dist-server/node.js"
+    "start:server": "node dist-server/node.js",
+    "build:preview": "vite build --mode preview --base ./ --outDir dist-preview && node scripts/inline-preview.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
     "date-fns": "^4.4.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fake-indexeddb": "^6.2.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",

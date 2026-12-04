@@ -29,3 +29,4 @@ dist-ssr
 # 공유 서버 데이터 (선수 요약 저장소)
 server-data/
 dist-server/
+dist-preview/

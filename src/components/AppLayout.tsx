@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import { isEphemeralStorage } from '~dexie-options'
 import { ensureSeedData } from '../db/seed'
 import { cx } from '../lib/utils'
 
@@ -87,6 +88,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
+
+      {isEphemeralStorage ? (
+        <div role="status" className="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
+          미리보기 모드예요. 이 화면에서는 기록이 저장되지 않고 새로고침하면 사라져요. 실제로 쓰려면 설치용 주소로 열어 주세요.
+        </div>
+      ) : null}
 
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">{children}</main>
 

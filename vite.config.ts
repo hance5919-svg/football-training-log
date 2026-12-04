@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { defineConfig, type Plugin } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -11,7 +12,7 @@ import tailwindcss from '@tailwindcss/vite'
 function offlineServiceWorker(): Plugin {
   return {
     name: 'ftl-offline-sw',
-    apply: (_config, env) => env.command === 'build' && !env.isSsrBuild,
+    apply: (_config, env) => env.command === 'build' && !env.isSsrBuild && env.mode !== 'preview',
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle).filter((name) => !name.endsWith('.map'))
       const assets = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
@@ -27,10 +28,16 @@ function offlineServiceWorker(): Plugin {
   }
 }
 
-export default defineConfig(({ isSsrBuild }) => ({
+export default defineConfig(({ isSsrBuild, mode }) => ({
   plugins: [react(), tailwindcss(), offlineServiceWorker()],
   // 공유 API 서버(npm run build:server)는 의존성을 모두 묶어 node 하나로 실행되게 한다
   publicDir: isSsrBuild ? false : 'public',
+  resolve: {
+    alias: {
+      // 미리보기 빌드(npm run build:preview)는 IndexedDB 가 막힌 곳에서도 메모리 저장소로 동작
+      '~dexie-options': fileURLToPath(new URL(mode === 'preview' ? './src/db/dexieOptions.preview.ts' : './src/db/dexieOptions.ts', import.meta.url)),
+    },
+  },
   ssr: { noExternal: true },
   // 개발 중에는 npm run build:server && PORT=8787 npm run start:server 로 API 를 띄우면 /api 가 연결된다
   server: { proxy: { '/api': 'http://localhost:8787' } },

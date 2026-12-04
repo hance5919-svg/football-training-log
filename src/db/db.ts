@@ -14,6 +14,7 @@ import type {
   TeamSnapshot,
   WeeklyReview,
 } from './types'
+import { dexieOptions } from '~dexie-options'
 
 export class FootballLogDB extends Dexie {
   profile!: Table<Profile, string>
@@ -31,7 +32,7 @@ export class FootballLogDB extends Dexie {
   teamSnapshot!: Table<TeamSnapshot, string>
 
   constructor() {
-    super('football-training-log')
+    super('football-training-log', dexieOptions)
     this.version(1).stores({
       profile: 'key',
       logs: '++id, kind, date, *tags',
