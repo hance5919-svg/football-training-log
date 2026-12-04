@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import type { Experiment, ExperimentVerdict } from '../db/types'
@@ -175,11 +174,6 @@ export function GrowthPage() {
       <PageHeader
         title="성장 사이클"
         description="기록 → 회고 → 개선 → 검증. 나카무라 슌스케의 축구노트처럼 꾸준히 쌓아요."
-        action={
-          <Link to="/quick">
-            <Button>⚡ 30초 기록</Button>
-          </Link>
-        }
       />
 
       <Card className="p-4">

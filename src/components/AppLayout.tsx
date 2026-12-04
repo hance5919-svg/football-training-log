@@ -1,23 +1,59 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { isEphemeralStorage } from '~dexie-options'
 import { ensureSeedData } from '../db/seed'
 import { cx } from '../lib/utils'
 
-const NAV_ITEMS = [
-  { to: '/', label: '홈', icon: '🏠' },
-  { to: '/quick', label: '30초 기록', icon: '⚡' },
-  { to: '/growth', label: '성장', icon: '🔁' },
-  { to: '/compare', label: '비교', icon: '🏆' },
-  { to: '/logs', label: '기록', icon: '📝' },
-  { to: '/tactics', label: '전술 노트', icon: '📋' },
-  { to: '/mindset', label: '마인드셋', icon: '🧠' },
-  { to: '/analytics', label: '분석', icon: '📊' },
-  { to: '/coach', label: '코치', icon: '🧑‍🏫' },
-  { to: '/settings', label: '설정', icon: '⚙️' },
+/**
+ * 메뉴는 하단 탭 5개로 단순하게: 홈 · 기록 · ⚡30초 기록 · 성장 · 노트.
+ * 비슷한 화면은 탭 안의 하위 탭으로 묶는다 (성장 = 사이클·비교·분석, 노트 = 전술·마인드).
+ * 코치 화면은 사용자 유형이 '코치'일 때만, 설정은 상단 톱니로.
+ */
+interface Tab {
+  to: string
+  label: string
+  icon: string
+  match: string[]
+  primary?: boolean
+}
+
+const PLAYER_TABS: Tab[] = [
+  { to: '/', label: '홈', icon: '🏠', match: ['/'] },
+  { to: '/logs', label: '기록', icon: '📝', match: ['/logs'] },
+  { to: '/quick', label: '30초 기록', icon: '⚡', match: ['/quick'], primary: true },
+  { to: '/growth', label: '성장', icon: '🔁', match: ['/growth', '/compare', '/analytics'] },
+  { to: '/tactics', label: '노트', icon: '📋', match: ['/tactics', '/mindset'] },
 ]
+
+const COACH_TABS: Tab[] = [
+  { to: '/coach', label: '팀', icon: '🧑‍🏫', match: ['/coach', '/'] },
+  { to: '/tactics', label: '노트', icon: '📋', match: ['/tactics', '/mindset'] },
+  { to: '/settings', label: '설정', icon: '⚙️', match: ['/settings'] },
+]
+
+const SUB_TABS: Array<{ match: string[]; items: Array<{ to: string; label: string }> }> = [
+  {
+    match: ['/growth', '/compare', '/analytics'],
+    items: [
+      { to: '/growth', label: 'PDCA 사이클' },
+      { to: '/compare', label: '비교' },
+      { to: '/analytics', label: '분석' },
+    ],
+  },
+  {
+    match: ['/tactics', '/mindset'],
+    items: [
+      { to: '/tactics', label: '전술' },
+      { to: '/mindset', label: '마인드' },
+    ],
+  },
+]
+
+function matches(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some((prefix) => (prefix === '/' ? pathname === '/' : pathname === prefix || pathname.startsWith(`${prefix}/`)))
+}
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
@@ -39,54 +75,54 @@ export function AppLayout({ children }: { children: ReactNode }) {
     void ensureSeedData()
   }, [])
   const online = useOnline()
-  const location = useLocation()
+  const { pathname } = useLocation()
   const role = useLiveQuery(async () => (await db.profile.get('me'))?.role, [])
-  // 코치는 코치 메뉴를 앞에, 선수는 기록·성장 메뉴를 앞에
-  const navItems = role === 'coach' ? [NAV_ITEMS[0], NAV_ITEMS.find((item) => item.to === '/coach')!, ...NAV_ITEMS.filter((item) => item.to !== '/' && item.to !== '/coach')] : NAV_ITEMS
-  const showFab = role !== 'coach' && location.pathname !== '/quick' && !location.pathname.startsWith('/logs/')
+  const tabs = role === 'coach' ? COACH_TABS : PLAYER_TABS
+  const sub = SUB_TABS.find((group) => matches(pathname, group.match))
+  const navigate = useNavigate()
+  // 코치의 첫 화면은 팀 화면
+  useEffect(() => {
+    if (role === 'coach' && pathname === '/') void navigate('/coach', { replace: true })
+  }, [role, pathname, navigate])
 
   return (
     <div className="min-h-screen bg-[#f2f1ee]">
       <header className="sticky top-0 z-20 bg-[#121214] shadow-sm">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-[#f2f1ee]">90+ 훈련일지</span>
-              <span className="hidden text-xs text-[#f2f1ee]/50 sm:inline">훈련 · 경기 · 전술 · 마인드</span>
-            </div>
-            {online ? (
-              <span aria-hidden="true" className="text-xs font-bold tracking-widest text-[#ff8a1c]">90+</span>
-            ) : (
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
+          <Link to={role === 'coach' ? '/coach' : '/'} className="text-base font-bold text-[#f2f1ee]">
+            90+ 훈련일지
+          </Link>
+          <div className="flex items-center gap-2">
+            {online ? null : (
               <span role="status" className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-[#f2f1ee]">
                 오프라인 · 기기에 저장 중
               </span>
             )}
+            {role === 'coach' ? null : (
+              <Link to="/settings" aria-label="설정" className="rounded-lg p-1.5 text-lg leading-none text-[#f2f1ee]/80 hover:bg-white/10">
+                ⚙️
+              </Link>
+            )}
           </div>
-          <nav
-            aria-label="주 메뉴"
-            className="-mx-4 mt-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            <div className="flex gap-1 whitespace-nowrap">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    cx(
-                      'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-[#ff8a1c] font-semibold text-[#121214]'
-                        : 'text-[#f2f1ee]/70 hover:bg-white/10 hover:text-[#f2f1ee]',
-                    )
-                  }
-                >
-                  <span aria-hidden="true">{item.icon}</span>
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          </nav>
         </div>
+        {sub ? (
+          <nav aria-label="하위 메뉴" className="mx-auto flex max-w-5xl gap-1 px-4 pb-2">
+            {sub.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cx(
+                    'rounded-full px-3 py-1 text-sm font-medium',
+                    isActive ? 'bg-[#ff8a1c] font-semibold text-[#121214]' : 'text-[#f2f1ee]/70 hover:bg-white/10',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        ) : null}
       </header>
 
       {isEphemeralStorage ? (
@@ -95,17 +131,44 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-6">{children}</main>
 
-      {showFab ? (
-        <Link
-          to="/quick"
-          aria-label="30초 기록 시작"
-          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-[#ff8a1c] px-5 py-3 text-sm font-bold text-[#121214] shadow-lg shadow-orange-500/30 transition-transform active:scale-95"
-        >
-          ⚡ 30초 기록
-        </Link>
-      ) : null}
+      <nav aria-label="주 메뉴" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-end justify-around px-2">
+          {tabs.map((tab) => {
+            const active = matches(pathname, tab.match)
+            if (tab.primary) {
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  aria-label={tab.label}
+                  aria-current={active ? 'page' : undefined}
+                  className="-mt-5 mb-1 flex flex-col items-center"
+                >
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ff8a1c] text-2xl shadow-lg shadow-orange-500/30 ring-4 ring-white transition-transform active:scale-95">
+                    {tab.icon}
+                  </span>
+                  <span className="mt-0.5 text-[11px] font-bold text-slate-900">{tab.label}</span>
+                </Link>
+              )
+            }
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                aria-current={active ? 'page' : undefined}
+                className={cx('flex min-w-14 flex-col items-center py-2 text-[11px] font-medium', active ? 'text-slate-900' : 'text-slate-400')}
+              >
+                <span aria-hidden="true" className={cx('text-xl', active ? '' : 'opacity-60 grayscale')}>
+                  {tab.icon}
+                </span>
+                {tab.label}
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
     </div>
   )
 }

@@ -67,7 +67,7 @@ export function DashboardPage() {
         <Card className="p-4">
           <p className="text-xs font-semibold text-emerald-700">🎯 이번 주 팀 포커스</p>
           <p className="mt-1 text-sm font-medium text-slate-900">
-            {team?.data.plan?.focus.length ? team.data.plan.focus.join(' · ') : '코치에게 받은 팀 파일을 ‘비교’ 메뉴에서 불러오면 보여요.'}
+            {team?.data.plan?.focus.length ? team.data.plan.focus.join(' · ') : '코치에게 받은 팀 파일을 성장 → 비교에서 불러오면 보여요.'}
           </p>
           {team?.data.plan?.mentalTheme ? <p className="mt-2 text-xs text-slate-600">멘탈 테마: {team.data.plan.mentalTheme}</p> : null}
         </Card>

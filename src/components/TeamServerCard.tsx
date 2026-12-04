@@ -59,7 +59,7 @@ export function TeamServerCard({ profile }: { profile?: Profile }) {
       <CardHeader title="🌐 팀 공유 서버" />
       <div className="space-y-4 p-4">
         <p className="text-xs text-slate-500">
-          서버에는 익명 코드와 주간 숫자 요약만 올라가요. 서버 없이도 ‘비교’·‘코치’ 메뉴의 파일 공유는 계속 쓸 수 있어요.
+          서버에는 익명 코드와 주간 숫자 요약만 올라가요. 서버 없이도 성장 → 비교, 코치 화면의 파일 공유는 계속 쓸 수 있어요.
         </p>
         <div>
           <Label htmlFor="serverUrl">서버 주소</Label>

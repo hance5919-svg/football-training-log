@@ -204,7 +204,7 @@ export function SettingsPage() {
               <Input id="benchWeeklyLoad" type="number" min={0} placeholder="예) 1991 (유럽 U15 아카데미)" {...register('benchWeeklyLoad')} />
             </div>
             <p className="sm:col-span-2 text-xs text-slate-500">
-              각성도 존은 경기 전 나에게 맞는 긴장 수준이고, 비교 기준치는 그래프 참고선입니다. 출처가 있는 기준값은 ‘비교’ 메뉴에서 볼 수 있어요.
+              각성도 존은 경기 전 나에게 맞는 긴장 수준이고, 비교 기준치는 그래프 참고선입니다. 출처가 있는 기준값은 성장 → 비교에서 볼 수 있어요.
             </p>
             <label className="sm:col-span-2 flex items-start gap-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
               <input type="checkbox" className="mt-0.5 h-4 w-4" {...register('shareWellness')} />
