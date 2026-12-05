@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { StatCharts } from '../components/StatCharts'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import type { Experiment, ExperimentVerdict } from '../db/types'
@@ -160,6 +161,7 @@ export function GrowthPage() {
   const logs = useLiveQuery(() => db.logs.toArray(), []) ?? []
   const experiments = useLiveQuery(() => db.experiments.orderBy('startDate').reverse().toArray(), []) ?? []
   const [creating, setCreating] = useState(false)
+  const [range, setRange] = useState<4 | 12>(4)
   const xp = totalXp(logs, experiments)
   const level = levelFor(xp)
   const badges = badgesFor(logs, experiments)
@@ -172,7 +174,7 @@ export function GrowthPage() {
   return (
     <div>
       <PageHeader
-        title="성장 사이클"
+        title="성장·분석"
         description="기록 → 회고 → 개선 → 검증. 나카무라 슌스케의 축구노트처럼 꾸준히 쌓아요."
       />
 
@@ -254,6 +256,21 @@ export function GrowthPage() {
           ))}
         </ul>
       </Card>
+
+      <div className="mt-8">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">📊 훈련량·마인드 분석</h2>
+          <div className="flex gap-2">
+            <Button size="sm" variant={range === 4 ? 'primary' : 'secondary'} onClick={() => setRange(4)}>
+              4주
+            </Button>
+            <Button size="sm" variant={range === 12 ? 'primary' : 'secondary'} onClick={() => setRange(12)}>
+              12주
+            </Button>
+          </div>
+        </div>
+        <StatCharts logs={logs} range={range} />
+      </div>
 
       <Card className="mt-6">
         <CardHeader title="🏅 배지" />

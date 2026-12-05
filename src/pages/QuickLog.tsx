@@ -111,7 +111,7 @@ export function QuickLogPage() {
         <div className="mt-6 flex justify-center gap-3">
           <Button onClick={() => void navigate('/')}>홈으로</Button>
           <Link to="/growth">
-            <Button variant="secondary">성장 사이클 보기</Button>
+            <Button variant="secondary">성장·분석 보기</Button>
           </Link>
         </div>
       </div>
@@ -124,9 +124,6 @@ export function QuickLogPage() {
     <div className="mx-auto max-w-lg">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-bold text-slate-900">⚡ 30초 기록</h1>
-        <Link to="/logs/new" className="text-sm text-slate-500 underline">
-          자세히 쓰기
-        </Link>
       </div>
       <ol className="mb-4 flex gap-1" aria-label="진행 단계">
         {STEPS.map((label, index) => (

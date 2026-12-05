@@ -7,8 +7,8 @@ import { ensureSeedData } from '../db/seed'
 import { cx } from '../lib/utils'
 
 /**
- * 메뉴는 하단 탭 5개로 단순하게: 홈 · 기록 · ⚡30초 기록 · 성장 · 노트.
- * 비슷한 화면은 탭 안의 하위 탭으로 묶는다 (성장 = 사이클·비교·분석, 노트 = 전술·마인드).
+ * 메뉴는 하단 탭 4개: 홈(대시보드) · 기록 · 성장 · 노트.
+ * 기록 = ⚡30초 기록·자세히 쓰기·기록 목록, 성장 = PDCA 사이클+분석(한 화면)·비교, 노트 = 전술·마인드.
  * 코치 화면은 사용자 유형이 '코치'일 때만, 설정은 상단 톱니로.
  */
 interface Tab {
@@ -21,9 +21,8 @@ interface Tab {
 
 const PLAYER_TABS: Tab[] = [
   { to: '/', label: '홈', icon: '🏠', match: ['/'] },
-  { to: '/logs', label: '기록', icon: '📝', match: ['/logs'] },
-  { to: '/quick', label: '30초 기록', icon: '⚡', match: ['/quick'], primary: true },
-  { to: '/growth', label: '성장', icon: '🔁', match: ['/growth', '/compare', '/analytics'] },
+  { to: '/quick', label: '기록', icon: '📝', match: ['/quick', '/logs'] },
+  { to: '/growth', label: '성장', icon: '📈', match: ['/growth', '/compare', '/analytics'] },
   { to: '/tactics', label: '노트', icon: '📋', match: ['/tactics', '/mindset'] },
 ]
 
@@ -33,13 +32,20 @@ const COACH_TABS: Tab[] = [
   { to: '/settings', label: '설정', icon: '⚙️', match: ['/settings'] },
 ]
 
-const SUB_TABS: Array<{ match: string[]; items: Array<{ to: string; label: string }> }> = [
+const SUB_TABS: Array<{ match: string[]; items: Array<{ to: string; label: string; exact?: boolean }> }> = [
+  {
+    match: ['/quick', '/logs'],
+    items: [
+      { to: '/quick', label: '⚡ 30초 기록' },
+      { to: '/logs/new', label: '자세히 쓰기' },
+      { to: '/logs', label: '기록 목록', exact: true },
+    ],
+  },
   {
     match: ['/growth', '/compare', '/analytics'],
     items: [
-      { to: '/growth', label: 'PDCA 사이클' },
+      { to: '/growth', label: '성장·분석' },
       { to: '/compare', label: '비교' },
-      { to: '/analytics', label: '분석' },
     ],
   },
   {
@@ -106,11 +112,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         {sub ? (
-          <nav aria-label="하위 메뉴" className="mx-auto flex max-w-5xl gap-1 px-4 pb-2">
+          <nav aria-label="하위 메뉴" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto whitespace-nowrap px-4 pb-2">
             {sub.items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.exact}
                 className={({ isActive }) =>
                   cx(
                     'rounded-full px-3 py-1 text-sm font-medium',
