@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { LogEntry, MatchScene, TrainingSegment } from '../db/types'
+import type { LogEntry, MatchScene, PdcaCheck, TrainingSegment } from '../db/types'
 import { logSchema, type LogFormValues } from '../lib/schemas'
 import { todayISO } from '../lib/date'
 import { parseList } from '../lib/utils'
+import { FOCUS_AREAS, GOOD_CHIPS, IMPROVE_CHIPS, NEXT_CHIPS } from '../lib/pdca'
+import { ExperimentCheck, GoalPlan, PrevActionCheck, usePdcaContext } from './PdcaFields'
 import { MatchScenesEditor } from './MatchScenesEditor'
 import { TrainingSegmentsEditor } from './TrainingSegmentsEditor'
-import { Button, Card, CardHeader, Input, Label, Select, Textarea } from './ui'
+import { Button, Card, CardHeader, ChipPicker, Input, Label, ScorePicker, Select, Textarea } from './ui'
 
 interface LogFormProps {
   existing?: LogEntry
@@ -40,7 +42,6 @@ function toDefaultValues(existing?: LogEntry): LogFormValues {
       fatigue: existing?.condition.fatigue,
       soreness: existing?.condition.soreness,
       pain: existing?.condition.pain ?? false,
-      painArea: existing?.condition.painArea ?? '',
     },
     mind: {
       confidence: existing?.mind.confidence,
@@ -52,6 +53,7 @@ function toDefaultValues(existing?: LogEntry): LogFormValues {
     },
     videoUrl: existing?.videoUrl ?? '',
     selfAssessment: existing?.selfAssessment ?? '',
+    goal: existing?.goal ?? '',
   }
 }
 
@@ -62,6 +64,8 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
     handleSubmit,
     reset,
     watch,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LogFormValues>({
     resolver: zodResolver(logSchema) as unknown as Resolver<LogFormValues>,
@@ -70,12 +74,33 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
 
   const [segments, setSegments] = useState<TrainingSegment[]>(existing?.segments ?? [])
   const [scenes, setScenes] = useState<MatchScene[]>(existing?.scenes ?? [])
+  const [goalScore, setGoalScore] = useState<number | undefined>(existing?.goalScore)
+  const [prevCheck, setPrevCheck] = useState<PdcaCheck | undefined>(existing?.prevCheck)
+  const [experimentDone, setExperimentDone] = useState<boolean | undefined>(existing?.experimentDone)
 
   useEffect(() => {
     reset(defaults)
     setSegments(existing?.segments ?? [])
     setScenes(existing?.scenes ?? [])
+    setGoalScore(existing?.goalScore)
+    setPrevCheck(existing?.prevCheck)
+    setExperimentDone(existing?.experimentDone)
   }, [defaults, reset, existing])
+
+  const date = watch('date')
+  const pdca = usePdcaContext(existing?.id, date)
+  const experiment = existing?.experimentId !== undefined && pdca?.experiment?.id !== existing.experimentId ? undefined : pdca?.experiment
+  const goal = watch('goal') ?? ''
+  const tags = parseList(watch('tagsInput'))
+
+  const appendText = (field: 'strengths' | 'improvements' | 'nextAction', text: string) => {
+    const current = (getValues(field) ?? '').trim()
+    setValue(field, current ? `${current}\n${text}` : text)
+  }
+  const toggleTag = (tag: string) => {
+    const next = tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag]
+    setValue('tagsInput', next.join(', '))
+  }
 
   const kind = watch('kind')
   const minutes = Number(watch('minutes')) || 0
@@ -107,7 +132,6 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
         fatigue: values.condition.fatigue,
         soreness: values.condition.soreness,
         pain: values.condition.pain ?? false,
-        painArea: values.condition.painArea?.trim() || undefined,
       },
       mind: {
         confidence: values.mind.confidence,
@@ -121,6 +145,12 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
       selfAssessment: values.selfAssessment?.trim() || undefined,
       segments: segments.length > 0 ? segments : undefined,
       scenes: scenes.length > 0 ? scenes : undefined,
+      goal: values.goal?.trim() || undefined,
+      goalScore,
+      prevCheck,
+      experimentId: experiment?.id ?? existing?.experimentId,
+      experimentDone: experiment || existing?.experimentId !== undefined ? Boolean(experimentDone) : undefined,
+      quick: existing?.quick,
     })
   }
 
@@ -170,6 +200,19 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
             {errors.date?.message ?? errors.minutes?.message ?? errors.rpe?.message}
           </div>
         ) : null}
+      </Card>
+
+      <Card>
+        <CardHeader title="🔁 PDCA · 목표와 검증" />
+        <div className="space-y-4 p-4">
+          <PrevActionCheck pending={pdca?.pending ?? null} existing={existing?.prevCheck} value={prevCheck} onChange={setPrevCheck} />
+          <GoalPlan context={pdca} goal={goal} onGoal={(value) => setValue('goal', value)} />
+          <div>
+            <Label>⭐ 목표 달성도</Label>
+            <ScorePicker name="목표 달성도" value={goalScore} labels={['1', '2', '3', '4', '5']} onChange={setGoalScore} />
+          </div>
+          <ExperimentCheck experiment={experiment} done={experimentDone} onChange={setExperimentDone} />
+        </div>
       </Card>
 
       {kind === 'match' ? (
@@ -226,8 +269,9 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
             <Textarea id="content" rows={3} placeholder="전체를 한두 줄로 요약 (선택)" {...register('content')} />
           </div>
           <div>
-            <Label htmlFor="tagsInput">태그 (쉼표로 구분)</Label>
-            <Input id="tagsInput" placeholder="빌드업, 역압박" {...register('tagsInput')} />
+            <Label htmlFor="tagsInput">훈련 주제 태그</Label>
+            <ChipPicker options={FOCUS_AREAS} selected={tags} onPick={toggleTag} multi />
+            <Input id="tagsInput" placeholder="직접 입력도 가능 (쉼표로 구분)" {...register('tagsInput')} />
           </div>
         </div>
       </Card>
@@ -249,12 +293,11 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
           </div>
           <div className="flex items-center gap-3">
             <input id="pain" type="checkbox" className="h-4 w-4 rounded border-slate-300 text-emerald-600" {...register('condition.pain')} />
-            <Label htmlFor="pain" className="mt-0">통증 있음</Label>
+            <Label htmlFor="pain" className="mt-0">몸이 불편한 곳이 있음</Label>
           </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="painArea">통증 부위·메모</Label>
-            <Input id="painArea" placeholder="예) 오른쪽 햄스트링" {...register('condition.painArea')} />
-          </div>
+          <p className="sm:col-span-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+            아픈 곳이 있다면 앱에 자세히 적기보다 코치·보호자에게 바로 말해 주세요. 부위·증상 같은 건강 정보는 앱에 저장하지 않아요.
+          </p>
         </div>
         {errors.condition?.sleepHours || errors.condition?.fatigue || errors.condition?.soreness ? (
           <div className="border-t border-slate-200 px-4 py-2 text-sm text-red-600">
@@ -299,19 +342,22 @@ export function LogForm({ existing, onSubmit, onDelete }: LogFormProps) {
       </Card>
 
       <Card>
-        <CardHeader title="회고" />
+        <CardHeader title="🪞 DO · 회고 → ACT · 다음 행동" />
         <div className="space-y-4 p-4">
           <div>
-            <Label htmlFor="strengths">잘한 점</Label>
-            <Textarea id="strengths" rows={3} {...register('strengths')} />
+            <Label htmlFor="strengths">잘한 점 👍</Label>
+            <Textarea id="strengths" rows={2} {...register('strengths')} />
+            <ChipPicker options={GOOD_CHIPS} onPick={(text) => appendText('strengths', text)} />
           </div>
           <div>
-            <Label htmlFor="improvements">보완할 점</Label>
-            <Textarea id="improvements" rows={3} {...register('improvements')} />
+            <Label htmlFor="improvements">보완할 점 🔧</Label>
+            <Textarea id="improvements" rows={2} {...register('improvements')} />
+            <ChipPicker options={IMPROVE_CHIPS} onPick={(text) => appendText('improvements', text)} />
           </div>
           <div>
-            <Label htmlFor="nextAction">다음 실천 과제</Label>
-            <Textarea id="nextAction" rows={2} {...register('nextAction')} />
+            <Label htmlFor="nextAction">다음 훈련에서 할 행동 한 가지 ➡️</Label>
+            <Textarea id="nextAction" rows={2} placeholder="다음 기록을 쓸 때 실천했는지 물어볼게요" {...register('nextAction')} />
+            <ChipPicker options={NEXT_CHIPS} onPick={(text) => setValue('nextAction', text)} />
           </div>
           <div>
             <Label htmlFor="coachFeedback">코치 피드백</Label>

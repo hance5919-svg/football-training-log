@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# 90+ 훈련일지
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+유소년(U-15, U-18) 축구선수를 위한 훈련일지. **기록 → 회고 → 개선 → 검증(PDCA)** 이 자연스럽게 돌아가도록 만들었고, 코치·멘탈코치는 선수들의 익명 요약으로 팀 훈련을 설계할 수 있습니다.
 
-Currently, two official plugins are available:
+## 주요 기능
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **⚡ 30초 기록**: 탭 위주 4단계(무엇을 → 얼마나 → 목표 체크 → 한 줄 회고). XP·레벨(유스 새싹 → 국가대표 → 레전드)·배지.
+- **🔁 PDCA**: 지난 기록의 ‘다음 행동’을 이번 기록에서 실천 여부·효과로 검증(Check). 반복되는 보완점은 1~4주 **훈련 개선 실험**(Act)으로 만들고, 실험 전후 목표 달성도로 효과를 확인.
+- **🏆 비교·경쟁**: 지난 4주 평균을 출처 있는 엘리트 아카데미·프로 기준값, 우리 팀 익명 평균과 비교. 팀 안에서는 내 위치(상위 %)만 표시.
+- **🌐 팀 공유 서버**: 팀 코드로 선수 요약을 올리고 코치가 받아 보는 작은 API(`server/`). 사내 테스트 서버(Docker)에서 먼저 돌리고, 나중에 Vercel 등으로 옮기기 쉽게 저장소 부분만 갈아 끼우도록 만들었습니다. 서버 없이 파일로 주고받는 방식도 그대로 됩니다.
+- **🧑‍🏫 코치 모드**: 선수 익명 요약 파일 여러 개 불러오기 → 선수별 부하·급증·회고율·실천율(동의 시 컨디션·멘탈) 확인 → 팀 주간 계획(포커스, 멘탈 테마, 블록, 목표 부하) 설계 → 팀 파일로 선수에게 공유.
+- **📱 웹 + 앱 + 오프라인(PWA)**: 브라우저에서 바로 쓰고, 안드로이드 크롬에서 ‘홈 화면에 추가/앱 설치’로 앱처럼 사용. 한 번 열면 인터넷 없이 동작.
+- **🔒 민감정보 없음**: 데이터는 기기에만 저장, 공유 파일은 익명 숫자 요약만. 자세한 원칙은 [docs/BENCHMARKING.md](docs/BENCHMARKING.md#4-개인정보-원칙-앱-구현).
 
-## React Compiler
+벤치마킹(나카무라 슌스케 축구노트, Teamworks AMS 등)과 기준값 출처: [docs/BENCHMARKING.md](docs/BENCHMARKING.md)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 개발
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev      # 개발 서버
+npm test         # 단위 테스트
+npm run build    # dist/ 생성 (sw.js 오프라인 캐시 포함)
+npm run build:server && npm run start:server   # 공유 API (:8787), dev 서버의 /api 와 연결됨
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+배포: [docs/DEPLOY.md](docs/DEPLOY.md) (사내 Docker 서버 → Vercel 이전 방법). 휴대폰에 앱으로 설치하려면 HTTPS 주소가 필요합니다.
