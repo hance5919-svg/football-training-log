@@ -9,6 +9,7 @@ import { WeeklyReviewForm } from '../components/WeeklyReviewForm'
 import { currentStreakDays, goalProgress, summarizeWeek, weekLogs } from '../lib/stats'
 import { activeExperiment, findPendingAction, levelFor, totalXp } from '../lib/pdca'
 import { ProgressBar } from '../components/ui'
+import { defaultBenchmarkFor } from '../lib/benchmarks'
 import { formatDuration, formatKoreanDate, formatWeekRange, startOfWeekISO, todayISO } from '../lib/date'
 
 export function DashboardPage() {
@@ -33,6 +34,8 @@ export function DashboardPage() {
   const level = levelFor(totalXp(allLogs, experiments))
   const pending = findPendingAction(allLogs)
   const experiment = activeExperiment(experiments)
+  const elite = defaultBenchmarkFor(profile?.ageGroup === 'adult' ? 'U18' : profile?.ageGroup)
+  const elitePct = Math.round((summary.load / elite.weeklyLoad) * 100)
 
   return (
     <div>
@@ -45,6 +48,25 @@ export function DashboardPage() {
           </Link>
         }
       />
+
+      <Link to="/compare" className="mb-4 block rounded-2xl bg-[#121214] p-4 text-white shadow-sm">
+        <div className="flex items-center justify-between text-xs text-white/60">
+          <span>이번 주 vs 유럽 엘리트 {elite.ageGroup ?? 'U15'} 주간 부하</span>
+          <span>비교 보기 →</span>
+        </div>
+        <div className="mt-1 flex items-baseline gap-2">
+          <span className="text-3xl font-bold text-[#ff8a1c]">{elitePct}%</span>
+          <span className="text-sm text-white/70">
+            {summary.load.toLocaleString()} / {elite.weeklyLoad.toLocaleString()}
+          </span>
+        </div>
+        <div className="mt-2">
+          <ProgressBar value={elitePct} color="bg-[#ff8a1c]" />
+        </div>
+        <p className="mt-2 text-xs text-[#ffb975]">
+          {elitePct >= 100 ? '🎉 이번 주 엘리트 수준 달성! 회복도 챙겨요.' : `보통 강도로 약 ${Math.ceil((elite.weeklyLoad - summary.load) / 5)}분 더 하면 엘리트 수준 🔥`}
+        </p>
+      </Link>
 
       <div className="mb-6 grid gap-3 lg:grid-cols-3">
         <Link to="/growth" className="block">
