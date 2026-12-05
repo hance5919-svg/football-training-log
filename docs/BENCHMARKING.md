@@ -16,6 +16,17 @@
 | Kitman Labs — [소개](https://www.kitmanlabs.com/platform/performance-optimization/) | 프로 구단 퍼포먼스 부서 | 선수 데이터를 모아 스태프가 훈련 계획을 조정 | 코치 모드의 팀 훈련 설계·부하 목표 범위 |
 | 세션 RPE(시간 × 주관적 강도, Foster 방식) | 위 연구들 전부 | 장비 없이 주간 훈련 부하를 숫자로 관리 | 기존 ‘훈련 부하 = 시간 × RPE’를 그대로 쓰고, 같은 단위의 연구값과 비교 |
 
+## 2-1. 선수용 훈련일지·멘탈 앱 (2026-12-05 추가 조사)
+
+| 앱 | 눈여겨본 기능 | 앱에 반영한 것 |
+|---|---|---|
+| [OneAthlete](https://apps.apple.com/app/id6446815236) | 연습·경기 전 루틴, 경기 전 세션(긴장 완화·박스 호흡·시각화), 연습 전후 짧은 체크인 | ⏱️ 3분 멘탈 준비(호흡→시각화→큐워드), 30초 기록에 자신감·집중도 체크 |
+| [Before The Field](https://apps.apple.com/app/id1642010056) | "Prep Now" 멘탈 루틴, 연습 후 맞춤 회고 질문, 배지·코인·팀 참여 리더보드, 코치 대시보드 | 3분 멘탈 준비, 멘탈 훈련도 XP로 적립, 코치 모드(기존) |
+| [Mindset FC](https://play.google.com/store/apps/details?id=app.mindsetfc) | 경기 전 박스 호흡·4-7-8 호흡, 세션 후 비공개 회고, 매일 연속 기록·포인트 | 박스 호흡 가이드, 멘탈 훈련 연속일, 회고는 기기에만 저장 |
+| [Sherpa](https://apps.apple.com/us/app/sherpa-ai-performance-journal/id6596739922) | 연습 전 집중할 것 1가지 고르기, 60초 회고, 주간·월간 리캡 | 오늘 목표 1가지(기존), 🗓️ 이번 주 리캡(지난주 대비 ▲▼) |
+| [TrainHeroic](https://apps.apple.com/au/app/trainheroic/id955074569) | 개인 최고 기록(PR)·트로피, 진행 그래프, 회복 상태 | 🏆 개인 최고 주간 부하 표시, 8주 그래프(기존) |
+| [MySportLink](https://apps.apple.com/ca/app/mysportlink/id1598380344?uo=2) | 종목별 일지, 목표·진행 추적, 코치가 일지 보고 피드백 | 코치 피드백 칸·코치 모드(기존) |
+
 ## 3. 비교 기준값 (앱 `src/lib/benchmarks.ts`)
 
 이 앱의 부하는 세션 RPE(0~10) × 시간(분)으로, 아래 연구와 같은 단위(AU)입니다.

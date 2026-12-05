@@ -76,10 +76,11 @@ export function xpForLog(log: LogEntry): number {
   return xp
 }
 
-export function totalXp(logs: LogEntry[], experiments: Experiment[] = []): number {
+/** mentalCount: 멘탈 습관 체크·루틴 실천 횟수 (각 3 XP) */
+export function totalXp(logs: LogEntry[], experiments: Experiment[] = [], mentalCount = 0): number {
   const logXp = logs.reduce((sum, log) => sum + xpForLog(log), 0)
   const expXp = experiments.filter((exp) => exp.status === 'done').length * 30
-  return logXp + expXp
+  return logXp + expXp + mentalCount * 3
 }
 
 export const LEVELS = [

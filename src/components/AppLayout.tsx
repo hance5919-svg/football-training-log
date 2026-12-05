@@ -7,8 +7,8 @@ import { ensureSeedData } from '../db/seed'
 import { cx } from '../lib/utils'
 
 /**
- * 메뉴는 하단 탭 4개: 홈(대시보드) · 기록 · 성장 · 노트.
- * 기록 = ⚡30초 기록·자세히 쓰기·기록 목록, 성장 = PDCA 사이클+분석(한 화면)·비교, 노트 = 전술·마인드.
+ * 메뉴는 하단 탭 5개: 홈(대시보드) · 기록 · 성장 · 멘탈 · 전술.
+ * 기록 = ⚡30초 기록·자세히 쓰기·기록 목록, 성장 = PDCA 사이클+분석(한 화면)·비교.
  * 코치 화면은 사용자 유형이 '코치'일 때만, 설정은 상단 톱니로.
  */
 interface Tab {
@@ -23,12 +23,14 @@ const PLAYER_TABS: Tab[] = [
   { to: '/', label: '홈', icon: '🏠', match: ['/'] },
   { to: '/quick', label: '기록', icon: '📝', match: ['/quick', '/logs'] },
   { to: '/growth', label: '성장', icon: '📈', match: ['/growth', '/compare', '/analytics'] },
-  { to: '/tactics', label: '노트', icon: '📋', match: ['/tactics', '/mindset'] },
+  { to: '/mindset', label: '멘탈', icon: '🧠', match: ['/mindset', '/prep'] },
+  { to: '/tactics', label: '전술', icon: '📋', match: ['/tactics'] },
 ]
 
 const COACH_TABS: Tab[] = [
   { to: '/coach', label: '팀', icon: '🧑‍🏫', match: ['/coach', '/'] },
-  { to: '/tactics', label: '노트', icon: '📋', match: ['/tactics', '/mindset'] },
+  { to: '/mindset', label: '멘탈', icon: '🧠', match: ['/mindset'] },
+  { to: '/tactics', label: '전술', icon: '📋', match: ['/tactics'] },
   { to: '/settings', label: '설정', icon: '⚙️', match: ['/settings'] },
 ]
 
@@ -46,13 +48,6 @@ const SUB_TABS: Array<{ match: string[]; items: Array<{ to: string; label: strin
     items: [
       { to: '/growth', label: '성장·분석' },
       { to: '/compare', label: '비교' },
-    ],
-  },
-  {
-    match: ['/tactics', '/mindset'],
-    items: [
-      { to: '/tactics', label: '전술' },
-      { to: '/mindset', label: '마인드' },
     ],
   },
 ]

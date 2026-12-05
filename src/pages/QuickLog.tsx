@@ -8,6 +8,7 @@ import { todayISO } from '../lib/date'
 import { RPE_SCALE } from '../lib/benchmarks'
 import { badgesFor, FOCUS_AREAS, GOOD_CHIPS, levelFor, NEXT_CHIPS, totalXp, xpForLog } from '../lib/pdca'
 import { cx } from '../lib/utils'
+import { mentalCount } from '../lib/mental'
 import { ExperimentCheck, GoalPlan, PrevActionCheck, usePdcaContext } from '../components/PdcaFields'
 import { Button, Card, ChipPicker, Label, ProgressBar, ScorePicker } from '../components/ui'
 
@@ -43,6 +44,8 @@ export function QuickLogPage() {
   const [prevCheck, setPrevCheck] = useState<PdcaCheck | undefined>()
   const [experimentDone, setExperimentDone] = useState<boolean | undefined>()
   const [tags, setTags] = useState<string[]>([])
+  const [confidence, setConfidence] = useState<number | undefined>()
+  const [focus, setFocus] = useState<number | undefined>()
   const [strengths, setStrengths] = useState('')
   const [nextAction, setNextAction] = useState('')
   const [celebration, setCelebration] = useState<Celebration | null>(null)
@@ -59,7 +62,7 @@ export function QuickLogPage() {
       rpe,
       tags,
       condition: {},
-      mind: { emotions: [] },
+      mind: { emotions: [], confidence, focus },
       goal: goal.trim() || undefined,
       goalScore,
       prevCheck,
@@ -73,7 +76,7 @@ export function QuickLogPage() {
     await saveLog(entry)
     const allLogs = await db.logs.toArray()
     const after = badgesFor(allLogs, experiments ?? [])
-    const level = levelFor(totalXp(allLogs, experiments ?? []))
+    const level = levelFor(totalXp(allLogs, experiments ?? [], mentalCount(await db.mindHabits.toArray(), await db.mindsetRoutines.toArray())))
     setCelebration({
       xp: xpForLog({ ...entry, createdAt: 0, updatedAt: 0 }),
       levelTitle: level.title,
@@ -212,6 +215,13 @@ export function QuickLogPage() {
 
         {step === 2 ? (
           <div className="space-y-4">
+            <div className="rounded-xl border border-violet-200 bg-violet-50 p-3">
+              <p className="text-xs font-semibold text-violet-700">🧠 멘탈 체크</p>
+              <Label>오늘 자신감</Label>
+              <ScorePicker name="자신감" value={confidence} onChange={setConfidence} />
+              <Label className="mt-3">오늘 집중도</Label>
+              <ScorePicker name="집중도" value={focus} onChange={setFocus} />
+            </div>
             <PrevActionCheck pending={pdca?.pending ?? null} value={prevCheck} onChange={setPrevCheck} />
             <GoalPlan context={pdca} goal={goal} onGoal={setGoal} />
             <div>

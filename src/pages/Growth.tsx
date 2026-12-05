@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import type { Experiment, ExperimentVerdict } from '../db/types'
 import { saveExperiment } from '../lib/repo'
-import { addDaysISO, formatShortDate, todayISO } from '../lib/date'
+import { addDaysISO, formatShortDate, startOfWeekISO, todayISO } from '../lib/date'
 import {
   actionDoneRate,
   badgesFor,
@@ -17,6 +17,7 @@ import {
   VERDICT_LABEL,
 } from '../lib/pdca'
 import { cx } from '../lib/utils'
+import { mentalCount, weekRecap } from '../lib/mental'
 import { Badge, Button, Card, CardHeader, Input, Label, PageHeader, ProgressBar, StatTile, Textarea } from '../components/ui'
 
 const PDCA_STEPS = [
@@ -162,7 +163,11 @@ export function GrowthPage() {
   const experiments = useLiveQuery(() => db.experiments.orderBy('startDate').reverse().toArray(), []) ?? []
   const [creating, setCreating] = useState(false)
   const [range, setRange] = useState<4 | 12>(4)
-  const xp = totalXp(logs, experiments)
+  const habits = useLiveQuery(() => db.mindHabits.toArray(), []) ?? []
+  const routines = useLiveQuery(() => db.mindsetRoutines.toArray(), []) ?? []
+  const xp = totalXp(logs, experiments, mentalCount(habits, routines))
+  const recap = weekRecap(logs, habits, startOfWeekISO())
+  const delta = (now: number | null, prev: number | null) => (now === null || prev === null || now === prev ? null : now > prev ? '▲' : '▼')
   const level = levelFor(xp)
   const badges = badgesFor(logs, experiments)
   const pending = findPendingAction(logs)
@@ -192,6 +197,40 @@ export function GrowthPage() {
             </p>
           </div>
         </div>
+      </Card>
+
+      <Card className="mt-6 p-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-bold text-slate-900">🗓️ 이번 주 리캡</p>
+          {recap.bestWeek ? <Badge color="amber">🏆 개인 최고 주간 부하!</Badge> : null}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 p-2">
+            <p className="text-[11px] text-slate-500">기록</p>
+            <p className="text-lg font-bold">{recap.sessions}회</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-2">
+            <p className="text-[11px] text-slate-500">부하 (지난주 대비)</p>
+            <p className="text-lg font-bold">
+              {recap.load.toLocaleString()}{' '}
+              <span className={cx('text-xs', recap.load >= recap.prevLoad ? 'text-emerald-600' : 'text-slate-400')}>{delta(recap.load, recap.prevLoad)}</span>
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-2">
+            <p className="text-[11px] text-slate-500">목표 달성도</p>
+            <p className="text-lg font-bold">
+              {recap.goalAvg ?? '-'} <span className="text-xs text-emerald-600">{delta(recap.goalAvg, recap.prevGoalAvg)}</span>
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-2">
+            <p className="text-[11px] text-slate-500">멘탈 훈련한 날</p>
+            <p className="text-lg font-bold">{recap.mentalDays}일</p>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-slate-600">
+          {recap.checks > 0 ? `다음 행동을 ${recap.checks}번 완전히 실천했어요. 👏 ` : ''}
+          {recap.sessions === 0 ? '이번 주 첫 기록으로 시작해 볼까요?' : recap.load >= recap.prevLoad ? '지난주보다 더 쌓고 있어요. 이 흐름 그대로!' : '조금 쉬어가는 주예요. 회복도 훈련이에요.'}
+        </p>
       </Card>
 
       <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">

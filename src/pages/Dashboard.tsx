@@ -10,6 +10,9 @@ import { currentStreakDays, goalProgress, summarizeWeek, weekLogs } from '../lib
 import { activeExperiment, findPendingAction, levelFor, totalXp } from '../lib/pdca'
 import { ProgressBar } from '../components/ui'
 import { defaultBenchmarkFor } from '../lib/benchmarks'
+import { HABIT_LABELS, mentalCount } from '../lib/mental'
+import { toggleMindHabit } from '../lib/repo'
+import { cx } from '../lib/utils'
 import { formatDuration, formatKoreanDate, formatWeekRange, startOfWeekISO, todayISO } from '../lib/date'
 
 export function DashboardPage() {
@@ -31,9 +34,13 @@ export function DashboardPage() {
   const hasTodayLog = allLogs.some((log) => log.date === todayISO())
   const experiments = useLiveQuery(() => db.experiments.toArray(), []) ?? []
   const team = useLiveQuery(() => db.teamSnapshot.get('team'), [])
-  const level = levelFor(totalXp(allLogs, experiments))
+  const allHabits = useLiveQuery(() => db.mindHabits.toArray(), []) ?? []
+  const allRoutines = useLiveQuery(() => db.mindsetRoutines.toArray(), []) ?? []
+  const level = levelFor(totalXp(allLogs, experiments, mentalCount(allHabits, allRoutines)))
   const pending = findPendingAction(allLogs)
   const experiment = activeExperiment(experiments)
+  const todayHabits = useLiveQuery(() => db.mindHabits.where('date').equals(todayISO()).toArray(), []) ?? []
+  const routine = useLiveQuery(() => db.mindsetRoutines.filter((item) => item.kind === 'routine' && item.active !== false).first(), [])
   const elite = defaultBenchmarkFor(profile?.ageGroup === 'adult' ? 'U18' : profile?.ageGroup)
   const elitePct = Math.round((summary.load / elite.weeklyLoad) * 100)
 
@@ -85,6 +92,36 @@ export function DashboardPage() {
           <p className="text-xs font-semibold text-sky-700">✔️ 다음 기록에서 검증할 행동</p>
           <p className="mt-1 text-sm font-medium text-slate-900">{pending ? `“${pending.action}”` : '회고에서 다음 행동을 하나 정해 보세요.'}</p>
           {experiment ? <p className="mt-2 text-xs text-violet-700">🧪 실험 중: {experiment.title}</p> : null}
+        </Card>
+        <Card className="p-4 lg:col-span-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-violet-700">🧠 오늘의 멘탈 훈련</p>
+            <Link to="/mindset" className="text-xs text-slate-500 underline">
+              멘탈 코칭 →
+            </Link>
+          </div>
+          <Link to="/prep" className="mt-2 flex items-center justify-between rounded-xl bg-violet-600 px-4 py-3 text-white">
+            <span className="text-sm font-bold">⏱️ 훈련 전 3분 멘탈 준비</span>
+            <span className="text-xs opacity-80">호흡 → 시각화 → 큐워드</span>
+          </Link>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {HABIT_LABELS.map((label) => {
+              const done = todayHabits.some((item) => item.label === label)
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={done}
+                  onClick={() => void toggleMindHabit(todayISO(), label)}
+                  className={cx('rounded-full border px-4 py-2 text-sm font-medium', done ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-300 bg-white text-slate-700')}
+                >
+                  {done ? '✓ ' : ''}
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          {routine?.cue ? <p className="mt-2 text-sm text-slate-700">오늘의 큐워드: <b>“{routine.cue}”</b></p> : null}
         </Card>
         <Card className="p-4">
           <p className="text-xs font-semibold text-emerald-700">🎯 이번 주 팀 포커스</p>

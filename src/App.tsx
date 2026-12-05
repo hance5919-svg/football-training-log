@@ -12,6 +12,7 @@ import { QuickLogPage } from './pages/QuickLog'
 import { GrowthPage } from './pages/Growth'
 import { ComparePage } from './pages/Compare'
 import { CoachPage } from './pages/Coach'
+import { PrepPage } from './pages/Prep'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/quick" element={<QuickLogPage />} />
         <Route path="/growth" element={<GrowthPage />} />
         <Route path="/compare" element={<ComparePage />} />
+        <Route path="/prep" element={<PrepPage />} />
         <Route path="/coach" element={<CoachPage />} />
         <Route path="/logs" element={<LogsPage />} />
         <Route path="/logs/new" element={<LogEditPage />} />
