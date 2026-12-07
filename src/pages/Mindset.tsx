@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
@@ -9,7 +10,7 @@ import { addDaysISO, formatKoreanDate, startOfWeekISO, timestampToISO, todayISO 
 import { saveCopingPlan, saveMindGoal, saveRoutine, toggleMindHabit } from '../lib/repo'
 import { cx } from '../lib/utils'
 
-const HABIT_LABELS = ['호흡 훈련', '시각화 훈련']
+import { HABIT_LABELS } from '../lib/mental'
 
 function CopingPlanForm({
   initial,
@@ -365,10 +366,13 @@ export function MindsetPage() {
   return (
     <div>
       <PageHeader
-        title="마인드셋"
-        description="멘탈 체크 요약과 루틴·대처 플랜·마인드 목표를 관리합니다."
+        title="🧠 멘탈 코칭"
+        description="경기 전 루틴, 실수 후 리셋, 압박 대처 플랜, 마인드 목표로 멘탈도 훈련해요."
         action={
           <div className="flex flex-wrap gap-2">
+            <Link to="/prep">
+              <Button>⏱️ 3분 멘탈 준비</Button>
+            </Link>
             <Button variant="secondary" onClick={() => setEditingRoutine({ kind: 'routine' })}>
               루틴 추가
             </Button>

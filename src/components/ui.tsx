@@ -138,3 +138,84 @@ export function StatTile({ label, value, hint }: { label: string; value: string;
     </Card>
   )
 }
+
+/** 1~5 점수를 큰 버튼으로 고르기 (유소년이 숫자 입력 없이 탭으로) */
+export function ScorePicker({
+  value,
+  onChange,
+  labels = ['😣', '😕', '😐', '🙂', '😄'],
+  name,
+}: {
+  value?: number
+  onChange: (value: number | undefined) => void
+  labels?: string[]
+  name: string
+}) {
+  return (
+    <div role="radiogroup" aria-label={name} className="mt-1 flex gap-1.5">
+      {labels.map((label, index) => {
+        const score = index + 1
+        const active = value === score
+        return (
+          <button
+            key={score}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={`${name} ${score}점`}
+            onClick={() => onChange(active ? undefined : score)}
+            className={cx(
+              'flex h-11 min-w-11 flex-1 items-center justify-center rounded-xl border text-xl transition-all',
+              active ? 'scale-105 border-emerald-500 bg-emerald-500 font-bold text-white shadow-md' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+            )}
+          >
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 예시 문장/태그를 탭해서 채우기 */
+export function ChipPicker({
+  options,
+  selected = [],
+  onPick,
+  multi = false,
+}: {
+  options: readonly string[]
+  selected?: string[]
+  onPick: (option: string) => void
+  multi?: boolean
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {options.map((option) => {
+        const active = selected.includes(option)
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={multi ? active : undefined}
+            onClick={() => onPick(option)}
+            className={cx(
+              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+              active ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100',
+            )}
+          >
+            {option}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function ProgressBar({ value, color = 'bg-emerald-600' }: { value: number; color?: string }) {
+  return (
+    <div className="h-2 w-full rounded-full bg-slate-200">
+      <div className={cx('h-2 rounded-full transition-all', color)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    </div>
+  )
+}

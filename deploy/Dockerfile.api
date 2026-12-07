@@ -1,0 +1,10 @@
+# 90+ 훈련일지 팀 공유 API (익명 주간 요약만 저장)
+# 빌드 전: npm run build:server  → dist-server/node.js
+FROM node:22-alpine
+WORKDIR /app
+COPY dist-server/node.js ./node.js
+ENV PORT=8787 DATA_DIR=/data
+VOLUME ["/data"]
+USER node
+EXPOSE 8787
+CMD ["node", "node.js"]

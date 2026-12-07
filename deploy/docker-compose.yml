@@ -8,3 +8,20 @@ services:
       # 훈련일지 전용 WireGuard(wg-ftl, UDP 51821) 인터페이스에만 바인드
       # → wg-ftl 터널을 가진 특정 단말만 접속 가능 (집필실 wg0와 분리)
       - "10.98.0.1:8090:80"
+    depends_on:
+      - api
+
+  # 팀 공유 API: 사내 테스트용. 외부 포트를 열지 않고 nginx(app)의 /api 로만 접근한다.
+  # 빌드 전에 저장소 루트에서 npm run build:server 실행
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: football-training-log-api:latest
+    container_name: football-training-log-api
+    restart: unless-stopped
+    volumes:
+      - ftl-share-data:/data
+
+volumes:
+  ftl-share-data:

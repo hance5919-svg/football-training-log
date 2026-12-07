@@ -11,6 +11,11 @@ function optionalNumber(min?: number, max?: number) {
   )
 }
 
+/** 선택 안 함('')은 undefined 로 */
+function optionalEnum<T extends [string, ...string[]]>(values: T) {
+  return z.preprocess((value) => (value === '' || value === null ? undefined : value), z.enum(values).optional())
+}
+
 export const logSchema = z.object({
   kind: z.enum(['training', 'match']),
   date: z.string().min(1, '날짜를 선택하세요.'),
@@ -36,7 +41,6 @@ export const logSchema = z.object({
       fatigue: optionalNumber(1, 5),
       soreness: optionalNumber(1, 5),
       pain: z.boolean().optional(),
-      painArea: z.string().optional(),
     }),
   mind: z
     .object({
@@ -49,6 +53,7 @@ export const logSchema = z.object({
     }),
   videoUrl: z.string().optional(),
   selfAssessment: z.string().optional(),
+  goal: z.string().optional(),
 })
 
 export type LogFormValues = z.infer<typeof logSchema>
@@ -72,9 +77,13 @@ export const tacticSchema = z.object({
 export type TacticFormValues = z.infer<typeof tacticSchema>
 
 export const profileSchema = z.object({
-  name: z.string().min(1, '이름을 입력하세요.'),
+  name: z.string().min(1, '닉네임을 입력하세요.'),
   position: z.string().min(1, '포지션을 입력하세요.'),
-  team: z.string().min(1, '팀/학교를 입력하세요.'),
+  team: z.string().optional(),
+  role: optionalEnum(['player', 'coach']),
+  ageGroup: optionalEnum(['U12', 'U15', 'U18', 'adult']),
+  positionGroup: optionalEnum(['GK', 'DF', 'MF', 'FW']),
+  shareWellness: z.boolean().optional(),
   foot: z.string().optional(),
   weeklyTargetMinutes: z.coerce.number().min(0, '0분 이상 입력하세요.'),
   weeklyTargetCount: z.coerce.number().min(0, '0회 이상 입력하세요.'),

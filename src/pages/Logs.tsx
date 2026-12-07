@@ -45,11 +45,11 @@ export function LogsPage() {
   return (
     <div>
       <PageHeader
-        title="기록"
+        title="기록 목록"
         description="훈련과 경기를 한 곳에서 관리합니다."
         action={
-          <Link to="/logs/new">
-            <Button>새 기록 작성</Button>
+          <Link to="/quick">
+            <Button>⚡ 30초 기록</Button>
           </Link>
         }
       />
