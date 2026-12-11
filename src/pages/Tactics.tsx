@@ -5,7 +5,7 @@ import { db } from '../db/db'
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '../components/ui'
 import { formatKoreanDate } from '../lib/date'
 
-export function TacticsPage() {
+export function TacticsPage({ embedded = false }: { embedded?: boolean }) {
   const notes = useLiveQuery(() => db.tacticNotes.toArray(), [])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
@@ -31,15 +31,24 @@ export function TacticsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="전술 노트"
-        description="전술판에 직접 그리고 상황별로 정리합니다."
-        action={
+      {!embedded ? (
+        <PageHeader
+          title="전술 노트"
+          description="전술판에 직접 그리고 상황별로 정리합니다."
+          action={
+            <Link to="/tactics/new">
+              <Button>새 전술 노트</Button>
+            </Link>
+          }
+        />
+      ) : (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-600">경기의 전술 상황, 포메이션, 역할을 전술판과 함께 정리합니다.</p>
           <Link to="/tactics/new">
             <Button>새 전술 노트</Button>
           </Link>
-        }
-      />
+        </div>
+      )}
 
       <Card className="mb-6 p-4">
         <div className="grid gap-3 sm:grid-cols-2">

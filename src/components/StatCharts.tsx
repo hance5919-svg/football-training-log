@@ -34,7 +34,7 @@ function getChartColors() {
 
 const C = getChartColors()
 
-const TYPES = ['team', 'individual', 'gym', 'recovery'] as const
+const TYPES = ['team', 'individual', 'tactical', 'gym', 'recovery'] as const
 
 interface StatChartsProps {
   logs: LogEntry[]

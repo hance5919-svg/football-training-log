@@ -1,5 +1,5 @@
 export type EntryKind = 'training' | 'match'
-export type TrainingType = 'team' | 'individual' | 'gym' | 'recovery'
+export type TrainingType = 'team' | 'individual' | 'tactical' | 'gym' | 'recovery'
 export type MatchResult = 'win' | 'draw' | 'loss'
 
 export interface Condition {
@@ -60,6 +60,9 @@ export interface LogEntry {
   content?: string
   segments?: TrainingSegment[]
   scenes?: MatchScene[]
+  boardVector?: BoardVector
+  boardThumb?: string
+  handwriting?: Record<string, string>
   strengths?: string
   improvements?: string
   nextAction?: string
@@ -145,6 +148,7 @@ export interface TacticNote {
   boardVector?: BoardVector
   boardImage?: string
   boardThumb?: string
+  handwriting?: Record<string, string>
   createdAt: number
   updatedAt: number
 }

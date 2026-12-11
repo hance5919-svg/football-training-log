@@ -24,20 +24,20 @@ function stamps(existing?: { createdAt?: number }): Timestamps {
   }
 }
 
-async function putOrAdd<T extends { id?: number }>(table: Table<T, number>, payload: T): Promise<void> {
+async function putOrAdd<T extends { id?: number }>(table: Table<T, number>, payload: T): Promise<number> {
   if (typeof payload.id === 'number') {
     await table.put(payload)
-    return
+    return payload.id
   }
   const { id: _dropped, ...record } = payload
-  await table.add(record as T)
+  return table.add(record as T)
 }
 
 export async function saveLog(
   entry: Omit<LogEntry, 'id' | 'createdAt' | 'updatedAt'>,
   existing?: LogEntry,
-): Promise<void> {
-  await putOrAdd(db.logs, { ...entry, id: existing?.id, ...stamps(existing) })
+): Promise<number> {
+  return putOrAdd(db.logs, { ...entry, id: existing?.id, ...stamps(existing) })
 }
 
 export async function saveTacticNote(

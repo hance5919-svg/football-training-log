@@ -15,7 +15,7 @@ export const logSchema = z.object({
   kind: z.enum(['training', 'match']),
   date: z.string().min(1, '날짜를 선택하세요.'),
   title: z.string().optional(),
-  type: z.enum(['team', 'individual', 'gym', 'recovery']),
+  type: z.enum(['team', 'individual', 'tactical', 'gym', 'recovery']),
   minutes: z.coerce.number().min(0, '0분 이상 입력하세요.').max(600, '600분 이하로 입력하세요.'),
   rpe: z.coerce.number().min(1, 'RPE는 1 이상이어야 합니다.').max(10, 'RPE는 10 이하이어야 합니다.'),
   opponent: z.string().optional(),

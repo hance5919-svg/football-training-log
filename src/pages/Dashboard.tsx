@@ -33,9 +33,14 @@ export function DashboardPage() {
         title={profile?.name ? `${profile.name}의 대시보드` : '대시보드'}
         description={`${formatKoreanDate(todayISO())} · ${formatWeekRange(weekStart)}`}
         action={
-          <Link to={hasTodayLog ? '/logs' : '/logs/new'}>
-            <Button>{hasTodayLog ? '기록 목록 보기' : '오늘 기록 작성'}</Button>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to={hasTodayLog ? '/training' : '/training/new'}>
+              <Button>{hasTodayLog ? '훈련 기록' : '훈련 기록 작성'}</Button>
+            </Link>
+            <Link to="/matches/new">
+              <Button variant="secondary">경기 기록 작성</Button>
+            </Link>
+          </div>
         }
       />
 

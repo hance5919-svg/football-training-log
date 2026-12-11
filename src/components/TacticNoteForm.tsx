@@ -7,7 +7,8 @@ import { FORMATION_OPTIONS } from '../lib/board'
 import { todayISO } from '../lib/date'
 import { parseList } from '../lib/utils'
 import { TacticBoard } from './TacticBoard'
-import { Button, Card, CardHeader, Input, Label, Select, Textarea } from './ui'
+import { DualInputTextarea } from './DualInputTextarea'
+import { Button, Card, CardHeader, Input, Label, Select } from './ui'
 
 const CATEGORY_OPTIONS = [
   '빌드업',
@@ -21,6 +22,7 @@ const CATEGORY_OPTIONS = [
 
 interface TacticNoteFormProps {
   existing?: TacticNote
+  entryId?: number
   board: BoardVector
   onBoardChange: (board: BoardVector) => void
   boardRef: Ref<SVGSVGElement>
@@ -48,6 +50,7 @@ function toDefaultValues(existing?: TacticNote): TacticFormValues {
 
 export function TacticNoteForm({
   existing,
+  entryId,
   board,
   onBoardChange,
   boardRef,
@@ -71,14 +74,27 @@ export function TacticNoteForm({
   const [isCustomFormation, setIsCustomFormation] = useState(
     () => Boolean(defaults.formation && !FORMATION_OPTIONS.includes(defaults.formation)),
   )
+  const [handwriting, setHandwriting] = useState<Record<string, string>>(() => existing?.handwriting ?? {})
 
   useEffect(() => {
     reset(defaults)
     setIsCustomFormation(Boolean(defaults.formation && !FORMATION_OPTIONS.includes(defaults.formation)))
-  }, [defaults, reset])
+    setHandwriting(existing?.handwriting ?? {})
+  }, [defaults, reset, existing])
+
+  const setHandwritingField = (field: string, value: string | undefined) => {
+    setHandwriting((prev) => {
+      const next = { ...prev }
+      if (value) next[field] = value
+      else delete next[field]
+      return next
+    })
+  }
 
   const submit: SubmitHandler<TacticFormValues> = async (values) => {
+    const cleanHandwriting = Object.keys(handwriting).length > 0 ? handwriting : undefined
     await onSubmit({
+      entryId: existing?.entryId ?? entryId,
       date: values.date,
       title: values.title.trim(),
       category: values.category,
@@ -93,6 +109,7 @@ export function TacticNoteForm({
       nextAction: values.nextAction?.trim() || undefined,
       tags: parseList(values.tagsInput),
       boardVector: board,
+      handwriting: cleanHandwriting,
     })
   }
 
@@ -165,35 +182,84 @@ export function TacticNoteForm({
             <Input id="opponentFormation" placeholder="예) 4-2-3-1" {...register('opponentFormation')} />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="situation">전술 상황</Label>
-            <Textarea id="situation" rows={2} placeholder="예) 상대 풀백이 안쪽으로 컷인할 때" {...register('situation')} />
+            <DualInputTextarea
+              id="situation"
+              label="전술 상황"
+              rows={2}
+              placeholder="예) 상대 풀백이 안쪽으로 컷인할 때"
+              handwritingValue={handwriting.situation}
+              onHandwritingChange={(val) => setHandwritingField('situation', val)}
+              {...register('situation')}
+            />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="principle">팀 전체 원칙</Label>
-            <p className="text-xs text-slate-500">팀 전체가 이 상황에서 지키는 규칙</p>
-            <Textarea id="principle" rows={2} placeholder="예) 공을 잃으면 6초 안에 압박을 시작한다" {...register('principle')} />
+            <DualInputTextarea
+              id="principle"
+              label="팀 전체 원칙"
+              hint="팀 전체가 이 상황에서 지키는 규칙"
+              rows={2}
+              placeholder="예) 공을 잃으면 6초 안에 압박을 시작한다"
+              handwritingValue={handwriting.principle}
+              onHandwritingChange={(val) => setHandwritingField('principle', val)}
+              {...register('principle')}
+            />
           </div>
           <div>
-            <Label htmlFor="unitRole">그룹별 역할</Label>
-            <p className="text-xs text-slate-500">수비 라인·미드필드 등 함께 움직이는 그룹 단위</p>
-            <Textarea id="unitRole" rows={3} placeholder="예) 프론트 3은 빌드업 각도를 좁히고, 미드필드는 하프스페이스를 닫는다" {...register('unitRole')} />
+            <DualInputTextarea
+              id="unitRole"
+              label="그룹별 역할"
+              hint="수비 라인·미드필드 등 함께 움직이는 그룹 단위"
+              rows={3}
+              placeholder="예) 프론트 3은 빌드업 각도를 좁히고, 미드필드는 하프스페이스를 닫는다"
+              handwritingValue={handwriting.unitRole}
+              onHandwritingChange={(val) => setHandwritingField('unitRole', val)}
+              {...register('unitRole')}
+            />
           </div>
           <div>
-            <Label htmlFor="myRole">내 역할</Label>
-            <p className="text-xs text-slate-500">그 안에서 내 포지션이 할 행동</p>
-            <Textarea id="myRole" rows={3} placeholder="예) LWB는 상대 윙어를 바깥으로 몰아넣는다" {...register('myRole')} />
+            <DualInputTextarea
+              id="myRole"
+              label="내 역할"
+              hint="그 안에서 내 포지션이 할 행동"
+              rows={3}
+              placeholder="예) LWB는 상대 윙어를 바깥으로 몰아넣는다"
+              handwritingValue={handwriting.myRole}
+              onHandwritingChange={(val) => setHandwritingField('myRole', val)}
+              {...register('myRole')}
+            />
           </div>
           <div>
-            <Label htmlFor="goodScene">잘된 장면</Label>
-            <Textarea id="goodScene" rows={3} placeholder="예) 전반 18분, 트리거에 맞춰 압박해 턴오버 성공" {...register('goodScene')} />
+            <DualInputTextarea
+              id="goodScene"
+              label="잘된 장면"
+              rows={3}
+              placeholder="예) 전반 18분, 트리거에 맞춰 압박해 턴오버 성공"
+              handwritingValue={handwriting.goodScene}
+              onHandwritingChange={(val) => setHandwritingField('goodScene', val)}
+              {...register('goodScene')}
+            />
           </div>
           <div>
-            <Label htmlFor="problemScene">문제가 된 장면</Label>
-            <Textarea id="problemScene" rows={3} placeholder="예) 후반 63분, 압박 시작이 늦어 중앙 패스 허용" {...register('problemScene')} />
+            <DualInputTextarea
+              id="problemScene"
+              label="문제가 된 장면"
+              rows={3}
+              placeholder="예) 후반 63분, 압박 시작이 늦어 중앙 패스 허용"
+              handwritingValue={handwriting.problemScene}
+              onHandwritingChange={(val) => setHandwritingField('problemScene', val)}
+              {...register('problemScene')}
+            />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="nextAction">다음에 해볼 것</Label>
-            <Textarea id="nextAction" rows={2} placeholder="예) 트리거 신호에 즉시 전진 스텝 — 다음 훈련에서 반복" {...register('nextAction')} />
+            <DualInputTextarea
+              id="nextAction"
+              label="다음에 해볼 것"
+              rows={2}
+              placeholder="예) 트리거 신호에 즉시 전진 스텝 — 다음 훈련에서 반복"
+              handwritingValue={handwriting.nextAction}
+              onHandwritingChange={(val) => setHandwritingField('nextAction', val)}
+              {...register('nextAction')}
+            />
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="tagsInput">태그 (쉼표로 구분)</Label>

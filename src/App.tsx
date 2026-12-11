@@ -1,9 +1,9 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { DashboardPage } from './pages/Dashboard'
 import { LogsPage } from './pages/Logs'
 import { LogEditPage } from './pages/LogEdit'
-import { TacticsPage } from './pages/Tactics'
+import { MatchesPage } from './pages/Matches'
 import { TacticEditPage } from './pages/TacticEdit'
 import { MindsetPage } from './pages/Mindset'
 import { AnalyticsPage } from './pages/Analytics'
@@ -15,10 +15,16 @@ export default function App() {
     <AppLayout>
       <Routes>
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/logs" element={<LogsPage />} />
+        <Route path="/training" element={<LogsPage fixedKind="training" />} />
+        <Route path="/training/new" element={<LogEditPage fixedKind="training" />} />
+        <Route path="/training/:id" element={<LogEditPage fixedKind="training" />} />
+        <Route path="/matches" element={<MatchesPage />} />
+        <Route path="/matches/new" element={<LogEditPage fixedKind="match" />} />
+        <Route path="/matches/:id" element={<LogEditPage fixedKind="match" />} />
+        <Route path="/logs" element={<Navigate to="/training" replace />} />
         <Route path="/logs/new" element={<LogEditPage />} />
         <Route path="/logs/:id" element={<LogEditPage />} />
-        <Route path="/tactics" element={<TacticsPage />} />
+        <Route path="/tactics" element={<Navigate to="/matches?tab=tactics" replace />} />
         <Route path="/tactics/new" element={<TacticEditPage />} />
         <Route path="/tactics/:id" element={<TacticEditPage />} />
         <Route path="/mindset" element={<MindsetPage />} />
