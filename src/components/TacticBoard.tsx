@@ -277,10 +277,11 @@ export function TacticBoard({ value, onChange, svgRef, editable = true }: Tactic
     if (activeStroke) {
       applyChange({
         ...value,
-        strokes: updateById(value.strokes, activeStroke.id, (stroke) => ({
-          ...stroke,
-          points: [...stroke.points, point],
-        })),
+        strokes: updateById(value.strokes, activeStroke.id, (stroke) => {
+          const last = stroke.points[stroke.points.length - 1]
+          if (last && distance(last, point) < 0.004) return stroke
+          return { ...stroke, points: [...stroke.points, point] }
+        }),
       })
       return
     }

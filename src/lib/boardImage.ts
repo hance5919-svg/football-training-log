@@ -3,14 +3,25 @@ interface BoardImageResult {
   thumb: string
 }
 
-function toDataUrl(canvas: HTMLCanvasElement, type: string, quality: number): string {
-  try {
-    const url = canvas.toDataURL(type, quality)
-    if (url.startsWith(`data:${type}`)) return url
-  } catch {
-    // ignore and fall through to png
+function toDataUrl(canvas: HTMLCanvasElement, preferredType: string, quality: number): string {
+  for (const type of [preferredType, 'image/jpeg']) {
+    try {
+      const url = canvas.toDataURL(type, quality)
+      if (url.startsWith(`data:${type}`)) return url
+    } catch {
+      // try next format
+    }
   }
   return canvas.toDataURL('image/png')
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = (err) => reject(err)
+    image.src = src
+  })
 }
 
 async function svgToCanvas(
@@ -24,9 +35,7 @@ async function svgToCanvas(
   cloned.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
   const serialized = new XMLSerializer().serializeToString(cloned)
   const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`
-  const image = new Image()
-  image.src = svgUrl
-  await image.decode()
+  const image = await loadImage(svgUrl)
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -38,7 +47,7 @@ async function svgToCanvas(
   return canvas
 }
 
-/** Export the tactic board as a compressed, low-resolution WebP image and thumbnail. */
+/** Export the tactic board as a compressed, low-resolution WebP/JPEG image and thumbnail. */
 export async function exportBoardImage(svg: SVGSVGElement): Promise<BoardImageResult> {
   const mainCanvas = await svgToCanvas(svg, 960, 640)
   const thumbCanvas = await svgToCanvas(svg, 320, 213)

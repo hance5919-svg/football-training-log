@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
@@ -7,12 +8,19 @@ import {
   type TextareaHTMLAttributes,
   type TouchEvent as ReactTouchEvent,
 } from 'react'
+import {
+  HANDWRITING_COLORS,
+  HANDWRITING_H,
+  HANDWRITING_W,
+  parseHandwriting,
+  serializeHandwriting,
+  strokeToSvgPath,
+  type CompactStroke,
+} from '../lib/handwriting'
 import { Label, Textarea } from './ui'
 
 const SUPPORTS_POINTER = typeof window !== 'undefined' && 'PointerEvent' in window
-const CANVAS_W = 800
-const CANVAS_H = 300
-const PEN_COLORS = ['#121214', '#2563eb', '#dc2626']
+const PEN_COLORS = HANDWRITING_COLORS.slice(0, 3)
 
 interface DualInputTextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
   id: string
@@ -24,13 +32,38 @@ interface DualInputTextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAre
 
 function drawRuledBackground(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+  ctx.fillRect(0, 0, HANDWRITING_W, HANDWRITING_H)
   ctx.strokeStyle = '#e7e5e2'
   ctx.lineWidth = 1
-  for (let y = 50; y < CANVAS_H; y += 50) {
+  for (let y = 50; y < HANDWRITING_H; y += 50) {
     ctx.beginPath()
     ctx.moveTo(16, y)
-    ctx.lineTo(CANVAS_W - 16, y)
+    ctx.lineTo(HANDWRITING_W - 16, y)
+    ctx.stroke()
+  }
+}
+
+function drawVectorStrokes(ctx: CanvasRenderingContext2D, strokes: CompactStroke[]) {
+  for (const stroke of strokes) {
+    const color = HANDWRITING_COLORS[stroke[0]] ?? HANDWRITING_COLORS[0]
+    const width = stroke[1] || 3
+    if (stroke.length < 4) continue
+    ctx.strokeStyle = color
+    ctx.fillStyle = color
+    ctx.lineWidth = width
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    if (stroke.length === 4) {
+      ctx.beginPath()
+      ctx.arc(stroke[2], stroke[3], width / 2, 0, Math.PI * 2)
+      ctx.fill()
+      continue
+    }
+    ctx.beginPath()
+    ctx.moveTo(stroke[2], stroke[3])
+    for (let i = 4; i < stroke.length; i += 2) {
+      ctx.lineTo(stroke[i], stroke[i + 1])
+    }
     ctx.stroke()
   }
 }
@@ -44,13 +77,15 @@ export function DualInputTextarea({
   ...textareaProps
 }: DualInputTextareaProps) {
   const [mode, setMode] = useState<'typing' | 'handwriting'>('typing')
-  const [penColor, setPenColor] = useState(PEN_COLORS[0])
+  const [colorIdx, setColorIdx] = useState(0)
   const [penSize, setPenSize] = useState(3)
   const [isEraser, setIsEraser] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const drawingRef = useRef(false)
-  const lastPointRef = useRef<{ x: number; y: number } | null>(null)
-  const historyRef = useRef<string[]>([])
+  const strokesRef = useRef<CompactStroke[]>([])
+  const activeStrokeRef = useRef<CompactStroke | null>(null)
+
+  const parsed = useMemo(() => parseHandwriting(handwritingValue), [handwritingValue])
 
   useEffect(() => {
     if (mode !== 'handwriting') return
@@ -60,94 +95,94 @@ export function DualInputTextarea({
     if (!ctx) return
 
     drawRuledBackground(ctx)
-    if (handwritingValue) {
+    if (parsed?.kind === 'vector') {
+      strokesRef.current = parsed.strokes.map((s) => [...s] as CompactStroke)
+      drawVectorStrokes(ctx, strokesRef.current)
+    } else if (parsed?.kind === 'image') {
+      strokesRef.current = []
       const img = new Image()
       img.onload = () => {
         drawRuledBackground(ctx)
-        ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H)
+        ctx.drawImage(img, 0, 0, HANDWRITING_W, HANDWRITING_H)
       }
-      img.src = handwritingValue
+      img.src = parsed.src
+    } else {
+      strokesRef.current = []
     }
-  }, [mode, handwritingValue])
+  }, [mode, parsed])
 
   const getCoords = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current
     if (!canvas) return { x: 0, y: 0 }
     const rect = canvas.getBoundingClientRect()
     return {
-      x: ((clientX - rect.left) / rect.width) * CANVAS_W,
-      y: ((clientY - rect.top) / rect.height) * CANVAS_H,
+      x: Math.round(((clientX - rect.left) / rect.width) * HANDWRITING_W),
+      y: Math.round(((clientY - rect.top) / rect.height) * HANDWRITING_H),
     }
   }
 
-  const pushHistory = () => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    historyRef.current = [...historyRef.current.slice(-14), canvas.toDataURL('image/png')]
-  }
-
   const startStroke = (x: number, y: number) => {
-    pushHistory()
     drawingRef.current = true
-    lastPointRef.current = { x, y }
+    const strokeColorIdx = isEraser ? 3 : colorIdx
+    const strokeWidth = isEraser ? penSize * 4 : penSize
+    const stroke: CompactStroke = [strokeColorIdx, strokeWidth, x, y]
+    activeStrokeRef.current = stroke
+    strokesRef.current = [...strokesRef.current, stroke]
+
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     ctx.beginPath()
-    ctx.arc(x, y, (isEraser ? penSize * 3 : penSize) / 2, 0, Math.PI * 2)
-    ctx.fillStyle = isEraser ? '#ffffff' : penColor
+    ctx.arc(x, y, strokeWidth / 2, 0, Math.PI * 2)
+    ctx.fillStyle = HANDWRITING_COLORS[strokeColorIdx] ?? '#121214'
     ctx.fill()
   }
 
   const moveStroke = (x: number, y: number) => {
-    if (!drawingRef.current || !lastPointRef.current) return
+    const active = activeStrokeRef.current
+    if (!drawingRef.current || !active) return
+    const lastX = active[active.length - 2]
+    const lastY = active[active.length - 1]
+    if (Math.hypot(x - lastX, y - lastY) < 2.5) return
+
+    active.push(x, y)
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     ctx.beginPath()
-    ctx.moveTo(lastPointRef.current.x, lastPointRef.current.y)
+    ctx.moveTo(lastX, lastY)
     ctx.lineTo(x, y)
-    ctx.strokeStyle = isEraser ? '#ffffff' : penColor
-    ctx.lineWidth = isEraser ? penSize * 4 : penSize
+    ctx.strokeStyle = HANDWRITING_COLORS[active[0]] ?? '#121214'
+    ctx.lineWidth = active[1]
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.stroke()
-    lastPointRef.current = { x, y }
   }
 
   const endStroke = () => {
     if (!drawingRef.current) return
     drawingRef.current = false
-    lastPointRef.current = null
-    const canvas = canvasRef.current
-    if (canvas) {
-      onHandwritingChange(canvas.toDataURL('image/png'))
-    }
+    activeStrokeRef.current = null
+    onHandwritingChange(serializeHandwriting(strokesRef.current))
   }
 
   const handleUndo = () => {
-    const prev = historyRef.current.pop()
+    if (strokesRef.current.length === 0) return
+    strokesRef.current = strokesRef.current.slice(0, -1)
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    if (!prev) {
+    if (canvas && ctx) {
       drawRuledBackground(ctx)
-      onHandwritingChange(undefined)
-      return
+      drawVectorStrokes(ctx, strokesRef.current)
     }
-    const img = new Image()
-    img.onload = () => {
-      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
-      ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H)
-      onHandwritingChange(prev)
-    }
-    img.src = prev
+    onHandwritingChange(serializeHandwriting(strokesRef.current))
   }
 
   const handleClear = () => {
+    strokesRef.current = []
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    pushHistory()
-    drawRuledBackground(ctx)
+    if (canvas && ctx) {
+      drawRuledBackground(ctx)
+    }
     onHandwritingChange(undefined)
   }
 
@@ -183,7 +218,7 @@ export function DualInputTextarea({
       {mode === 'typing' ? (
         <div>
           <Textarea id={id} {...textareaProps} />
-          {handwritingValue ? (
+          {parsed ? (
             <div className="mt-2 rounded-lg border border-slate-200 bg-white p-2">
               <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
                 <span>저장된 필기 메모</span>
@@ -195,7 +230,26 @@ export function DualInputTextarea({
                   필기 편집
                 </button>
               </div>
-              <img src={handwritingValue} alt={`${label} 필기 메모`} className="max-h-36 w-full rounded object-contain" />
+              {parsed.kind === 'vector' ? (
+                <svg
+                  viewBox={`0 0 ${HANDWRITING_W} ${HANDWRITING_H}`}
+                  className="max-h-36 w-full rounded border border-slate-100 bg-white"
+                >
+                  {parsed.strokes.map((stroke, idx) => (
+                    <path
+                      key={idx}
+                      d={strokeToSvgPath(stroke)}
+                      fill="none"
+                      stroke={HANDWRITING_COLORS[stroke[0]] ?? '#121214'}
+                      strokeWidth={stroke[1] || 3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                </svg>
+              ) : (
+                <img src={parsed.src} alt={`${label} 필기 메모`} className="max-h-36 w-full rounded object-contain" />
+              )}
             </div>
           ) : null}
         </div>
@@ -203,17 +257,17 @@ export function DualInputTextarea({
         <div className="mt-1 rounded-xl border border-slate-300 bg-slate-50 p-2">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              {PEN_COLORS.map((c) => (
+              {PEN_COLORS.map((c, idx) => (
                 <button
                   key={c}
                   type="button"
                   aria-label={`펜 색상 ${c}`}
                   onClick={() => {
-                    setPenColor(c)
+                    setColorIdx(idx)
                     setIsEraser(false)
                   }}
                   className={`h-6 w-6 rounded-full border ${
-                    !isEraser && penColor === c ? 'border-slate-900 ring-2 ring-slate-400' : 'border-slate-300'
+                    !isEraser && colorIdx === idx ? 'border-slate-900 ring-2 ring-slate-400' : 'border-slate-300'
                   }`}
                   style={{ backgroundColor: c }}
                 />
@@ -249,8 +303,8 @@ export function DualInputTextarea({
           </div>
           <canvas
             ref={canvasRef}
-            width={CANVAS_W}
-            height={CANVAS_H}
+            width={HANDWRITING_W}
+            height={HANDWRITING_H}
             className="w-full touch-none rounded-lg border border-slate-200 bg-white"
             onPointerDown={
               SUPPORTS_POINTER

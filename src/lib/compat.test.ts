@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExportData, LogEntry } from '../db/types'
 import { emptyBoard, hasBoardContent } from './board'
 import { logsToCsv } from './backup'
+import { parseHandwriting, serializeHandwriting, strokeToSvgPath } from './handwriting'
 import { logSchema } from './schemas'
 
 describe('v1.0 data compatibility', () => {
@@ -65,5 +66,18 @@ describe('v1.0 data compatibility', () => {
         strokes: [{ id: 's1', kind: 'pen', color: '#000', width: 2, points: [{ x: 0.1, y: 0.1 }] }],
       }),
     ).toBe(true)
+  })
+
+  it('serializes compact vector handwriting and keeps legacy data:image compatibility', () => {
+    const encoded = serializeHandwriting([[0, 3, 10, 20, 40, 60]])
+    expect(encoded?.startsWith('v1:')).toBe(true)
+    const parsedVec = parseHandwriting(encoded)
+    expect(parsedVec?.kind).toBe('vector')
+    if (parsedVec?.kind === 'vector') {
+      expect(strokeToSvgPath(parsedVec.strokes[0])).toBe('M 10 20 L 40 60')
+    }
+
+    const legacyImg = parseHandwriting('data:image/png;base64,AAAA')
+    expect(legacyImg).toEqual({ kind: 'image', src: 'data:image/png;base64,AAAA' })
   })
 })
