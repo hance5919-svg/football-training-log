@@ -1,28 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, type Resolver, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db/db'
-import type { BoardVector, LogEntry, MatchScene, TrainingSegment } from '../db/types'
+import type { LogEntry, MatchScene, TrainingSegment } from '../db/types'
 import { logSchema, type LogFormValues } from '../lib/schemas'
-import { emptyBoard } from '../lib/board'
-import { exportBoardImage } from '../lib/boardImage'
 import { todayISO } from '../lib/date'
 import { parseList } from '../lib/utils'
 import { DualInputTextarea } from './DualInputTextarea'
 import { MatchScenesEditor } from './MatchScenesEditor'
-import { TacticBoard } from './TacticBoard'
 import { TrainingSegmentsEditor } from './TrainingSegmentsEditor'
-import { Badge, Button, Card, CardHeader, Input, Label, Select } from './ui'
+import { Button, Card, CardHeader, Input, Label, Select } from './ui'
 
 interface LogFormProps {
   existing?: LogEntry
   fixedKind?: 'training' | 'match'
-  onSubmit: (
-    entry: Omit<LogEntry, 'id' | 'createdAt' | 'updatedAt'>,
-    options?: { openTacticAfterSave?: boolean },
-  ) => void | Promise<void>
+  onSubmit: (entry: Omit<LogEntry, 'id' | 'createdAt' | 'updatedAt'>) => void | Promise<void>
   onDelete?: () => void
 }
 
@@ -67,15 +58,6 @@ function toDefaultValues(existing?: LogEntry, fixedKind?: 'training' | 'match'):
   }
 }
 
-function hasBoardContent(board: BoardVector): boolean {
-  return (
-    board.players.length > 0 ||
-    board.strokes.length > 0 ||
-    board.arrows.length > 0 ||
-    board.texts.length > 0
-  )
-}
-
 export function LogForm({ existing, fixedKind, onSubmit, onDelete }: LogFormProps) {
   const defaults = useMemo(() => toDefaultValues(existing, fixedKind), [existing, fixedKind])
   const {
@@ -91,32 +73,16 @@ export function LogForm({ existing, fixedKind, onSubmit, onDelete }: LogFormProp
 
   const [segments, setSegments] = useState<TrainingSegment[]>(existing?.segments ?? [])
   const [scenes, setScenes] = useState<MatchScene[]>(existing?.scenes ?? [])
-  const [trainingBoard, setTrainingBoard] = useState<BoardVector>(() => existing?.boardVector ?? emptyBoard())
-  const [showTrainingBoard, setShowTrainingBoard] = useState<boolean>(
-    () => Boolean(existing?.boardVector && hasBoardContent(existing.boardVector)) || existing?.type === 'tactical',
-  )
   const [handwriting, setHandwriting] = useState<Record<string, string>>(() => existing?.handwriting ?? {})
-  const trainingBoardRef = useRef<SVGSVGElement | null>(null)
-  const openTacticRef = useRef(false)
-
-  const linkedTactics = useLiveQuery(async () => {
-    if (!existing?.id) return []
-    return db.tacticNotes.where('entryId').equals(existing.id).toArray()
-  }, [existing?.id])
 
   useEffect(() => {
     reset(defaults)
     setSegments(existing?.segments ?? [])
     setScenes(existing?.scenes ?? [])
-    setTrainingBoard(existing?.boardVector ?? emptyBoard())
-    setShowTrainingBoard(
-      Boolean(existing?.boardVector && hasBoardContent(existing.boardVector)) || existing?.type === 'tactical',
-    )
     setHandwriting(existing?.handwriting ?? {})
   }, [defaults, reset, existing])
 
   const kind = watch('kind')
-  const type = watch('type')
   const minutes = Number(watch('minutes')) || 0
   const rpe = Number(watch('rpe')) || 0
   const load = Math.round(minutes * rpe)
@@ -131,69 +97,50 @@ export function LogForm({ existing, fixedKind, onSubmit, onDelete }: LogFormProp
   }
 
   const submit: SubmitHandler<LogFormValues> = async (values) => {
-    let boardVector: BoardVector | undefined
-    let boardThumb: string | undefined
-    if (values.kind === 'training' && (showTrainingBoard || values.type === 'tactical') && hasBoardContent(trainingBoard)) {
-      boardVector = trainingBoard
-      if (trainingBoardRef.current) {
-        try {
-          const exported = await exportBoardImage(trainingBoardRef.current)
-          boardThumb = exported.thumb
-        } catch {
-          // ignore export failure on older webviews
-        }
-      }
-    }
-
     const cleanHandwriting = Object.keys(handwriting).length > 0 ? handwriting : undefined
-    const shouldOpenTactic = openTacticRef.current
-    openTacticRef.current = false
 
-    await onSubmit(
-      {
-        kind: values.kind,
-        date: values.date,
-        title: values.title?.trim() || undefined,
-        type: values.type,
-        minutes: Number(values.minutes),
-        rpe: Number(values.rpe),
-        opponent: values.opponent?.trim() || undefined,
-        result: values.result,
-        playedMinutes: values.playedMinutes === undefined ? undefined : Number(values.playedMinutes),
-        position: values.position?.trim() || undefined,
-        goals: values.goals === undefined ? undefined : Number(values.goals),
-        assists: values.assists === undefined ? undefined : Number(values.assists),
-        content: values.content?.trim() || undefined,
-        strengths: values.strengths?.trim() || undefined,
-        improvements: values.improvements?.trim() || undefined,
-        nextAction: values.nextAction?.trim() || undefined,
-        coachFeedback: values.coachFeedback?.trim() || undefined,
-        tags: parseList(values.tagsInput),
-        condition: {
-          sleepHours: values.condition.sleepHours,
-          fatigue: values.condition.fatigue,
-          soreness: values.condition.soreness,
-          pain: values.condition.pain ?? false,
-          painArea: values.condition.painArea?.trim() || undefined,
-        },
-        mind: {
-          confidence: values.mind.confidence,
-          focus: values.mind.focus,
-          stress: values.mind.stress,
-          arousal: values.mind.arousal,
-          emotions: parseList(values.mind.emotionsInput),
-          memo: values.mind.memo?.trim() || undefined,
-        },
-        videoUrl: values.videoUrl?.trim() || undefined,
-        selfAssessment: values.selfAssessment?.trim() || undefined,
-        segments: segments.length > 0 ? segments : undefined,
-        scenes: scenes.length > 0 ? scenes : undefined,
-        boardVector,
-        boardThumb,
-        handwriting: cleanHandwriting,
+    await onSubmit({
+      kind: values.kind,
+      date: values.date,
+      title: values.title?.trim() || undefined,
+      type: values.type,
+      minutes: Number(values.minutes),
+      rpe: Number(values.rpe),
+      opponent: values.opponent?.trim() || undefined,
+      result: values.result,
+      playedMinutes: values.playedMinutes === undefined ? undefined : Number(values.playedMinutes),
+      position: values.position?.trim() || undefined,
+      goals: values.goals === undefined ? undefined : Number(values.goals),
+      assists: values.assists === undefined ? undefined : Number(values.assists),
+      content: values.content?.trim() || undefined,
+      strengths: values.strengths?.trim() || undefined,
+      improvements: values.improvements?.trim() || undefined,
+      nextAction: values.nextAction?.trim() || undefined,
+      coachFeedback: values.coachFeedback?.trim() || undefined,
+      tags: parseList(values.tagsInput),
+      condition: {
+        sleepHours: values.condition.sleepHours,
+        fatigue: values.condition.fatigue,
+        soreness: values.condition.soreness,
+        pain: values.condition.pain ?? false,
+        painArea: values.condition.painArea?.trim() || undefined,
       },
-      { openTacticAfterSave: shouldOpenTactic },
-    )
+      mind: {
+        confidence: values.mind.confidence,
+        focus: values.mind.focus,
+        stress: values.mind.stress,
+        arousal: values.mind.arousal,
+        emotions: parseList(values.mind.emotionsInput),
+        memo: values.mind.memo?.trim() || undefined,
+      },
+      videoUrl: values.videoUrl?.trim() || undefined,
+      selfAssessment: values.selfAssessment?.trim() || undefined,
+      segments: segments.length > 0 ? segments : undefined,
+      scenes: scenes.length > 0 ? scenes : undefined,
+      boardVector: existing?.boardVector,
+      boardThumb: existing?.boardThumb,
+      handwriting: cleanHandwriting,
+    })
   }
 
   return (
@@ -301,90 +248,6 @@ export function LogForm({ existing, fixedKind, onSubmit, onDelete }: LogFormProp
               <Label htmlFor="videoUrl">영상 링크</Label>
               <Input id="videoUrl" placeholder="https://" {...register('videoUrl')} />
             </div>
-          </div>
-        </Card>
-      ) : null}
-
-      {kind === 'training' ? (
-        <Card>
-          <CardHeader
-            title="전술 훈련 그림 설명"
-            action={
-              type !== 'tactical' ? (
-                <button
-                  type="button"
-                  onClick={() => setShowTrainingBoard((v) => !v)}
-                  className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  {showTrainingBoard ? '그림 접기' : '그림 설명 추가'}
-                </button>
-              ) : null
-            }
-          />
-          {type === 'tactical' || showTrainingBoard ? (
-            <div className="space-y-3 p-2 sm:p-4">
-              <p className="px-2 text-xs text-slate-500">
-                전술 훈련 상황이나 움직임을 간단히 그려서 남겨보세요. (상세 포메이션·원칙 분석은 경기 기록의 전술 노트를 활용하세요.)
-              </p>
-              <TacticBoard value={trainingBoard} onChange={setTrainingBoard} svgRef={trainingBoardRef} />
-            </div>
-          ) : (
-            <div className="p-4 text-xs text-slate-500">
-              훈련 유형에서 <strong>전술 훈련</strong>을 선택하거나 우측 <strong>그림 설명 추가</strong> 버튼을 누르면 전술판을 바로 그릴 수 있습니다.
-            </div>
-          )}
-        </Card>
-      ) : null}
-
-      {kind === 'match' ? (
-        <Card>
-          <CardHeader
-            title="경기 전술 노트"
-            action={
-              existing?.id ? (
-                <Link to={`/tactics/new?entryId=${existing.id}`}>
-                  <Button type="button" variant="secondary">
-                    + 전술 노트 작성
-                  </Button>
-                </Link>
-              ) : null
-            }
-          />
-          <div className="p-4">
-            {existing?.id ? (
-              linkedTactics && linkedTactics.length > 0 ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {linkedTactics.map((note) => (
-                    <div key={note.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                      <div className="min-w-0">
-                        <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                          <Badge color="emerald">{note.category}</Badge>
-                          <Badge>{note.formation}</Badge>
-                        </div>
-                        <p className="truncate text-sm font-semibold text-slate-900">{note.title}</p>
-                        {note.principle ? (
-                          <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{note.principle}</p>
-                        ) : null}
-                      </div>
-                      <Link
-                        to={`/tactics/${note.id}`}
-                        className="shrink-0 rounded-lg border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100"
-                      >
-                        열기
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-500">
-                  이 경기에 연결된 전술 노트가 아직 없습니다. 우측 상단 <strong>+ 전술 노트 작성</strong> 버튼으로 추가해 보세요.
-                </p>
-              )
-            ) : (
-              <p className="text-sm text-slate-500">
-                아래 <strong>저장 후 전술 노트 작성</strong> 버튼을 누르면 경기 기록 저장과 동시에 이 경기의 전술 노트를 바로 작성할 수 있습니다.
-              </p>
-            )}
           </div>
         </Card>
       ) : null}
@@ -537,29 +400,9 @@ export function LogForm({ existing, fixedKind, onSubmit, onDelete }: LogFormProp
         ) : (
           <span />
         )}
-        <div className="flex flex-wrap gap-2">
-          {kind === 'match' && !existing?.id ? (
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={isSubmitting}
-              onClick={() => {
-                openTacticRef.current = true
-              }}
-            >
-              저장 후 전술 노트 작성
-            </Button>
-          ) : null}
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            onClick={() => {
-              openTacticRef.current = false
-            }}
-          >
-            {isSubmitting ? '저장 중...' : '저장'}
-          </Button>
-        </div>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? '저장 중...' : '저장'}
+        </Button>
       </div>
     </form>
   )

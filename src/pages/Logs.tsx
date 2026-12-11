@@ -4,40 +4,21 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import type { LogEntry } from '../db/types'
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '../components/ui'
-import { KIND_LABEL, TYPE_LABEL } from '../lib/labels'
+import { hasBoardContent } from '../lib/board'
+import { KIND_LABEL, MATCH_TYPE_LABEL, TYPE_LABEL } from '../lib/labels'
 import { calcLoad } from '../lib/stats'
 import { formatDuration, formatKoreanDate } from '../lib/date'
 
-const MATCH_TYPE_LABEL: Record<LogEntry['type'], string> = {
-  team: '공식 경기 / 리그',
-  individual: '연습 경기 / 친선전',
-  tactical: '전술 평가전',
-  gym: '자체 청백전',
-  recovery: '토너먼트 / 컵 대회',
-}
-
 interface LogsPageProps {
   fixedKind?: 'training' | 'match'
-  embedded?: boolean
 }
 
-export function LogsPage({ fixedKind, embedded = false }: LogsPageProps) {
+export function LogsPage({ fixedKind }: LogsPageProps) {
   const logs = useLiveQuery(() => db.logs.toArray(), [])
-  const tacticNotes = useLiveQuery(() => db.tacticNotes.toArray(), [])
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<'all' | LogEntry['kind']>(fixedKind ?? 'all')
   const [typeFilter, setTypeFilter] = useState<'all' | LogEntry['type']>('all')
   const [tag, setTag] = useState('all')
-
-  const tacticCountByEntry = useMemo(() => {
-    const map = new Map<number, number>()
-    tacticNotes?.forEach((note) => {
-      if (note.entryId) {
-        map.set(note.entryId, (map.get(note.entryId) ?? 0) + 1)
-      }
-    })
-    return map
-  }, [tacticNotes])
 
   const effectiveKind = fixedKind ?? kind
 
@@ -78,23 +59,21 @@ export function LogsPage({ fixedKind, embedded = false }: LogsPageProps) {
 
   return (
     <div>
-      {!embedded ? (
-        <PageHeader
-          title={fixedKind === 'training' ? '훈련 기록' : fixedKind === 'match' ? '경기 기록' : '기록'}
-          description={
-            fixedKind === 'training'
-              ? '개인·팀·전술 훈련과 컨디션을 기록합니다.'
-              : fixedKind === 'match'
-                ? '경기 결과와 출전 내용, 전술 노트를 관리합니다.'
-                : '훈련과 경기를 관리합니다.'
-          }
-          action={
-            <Link to={newPath}>
-              <Button>{fixedKind === 'training' ? '새 훈련 기록' : fixedKind === 'match' ? '새 경기 기록' : '새 기록 작성'}</Button>
-            </Link>
-          }
-        />
-      ) : null}
+      <PageHeader
+        title={fixedKind === 'training' ? '훈련 기록' : fixedKind === 'match' ? '경기 기록' : '기록'}
+        description={
+          fixedKind === 'training'
+            ? '개인·팀·전술 훈련과 단계별 훈련 그림 설명을 기록합니다.'
+            : fixedKind === 'match'
+              ? '경기 결과와 장면별 전술판을 함께 기록합니다.'
+              : '훈련과 경기를 관리합니다.'
+        }
+        action={
+          <Link to={newPath}>
+            <Button>{fixedKind === 'training' ? '새 훈련 기록' : fixedKind === 'match' ? '새 경기 기록' : '새 기록 작성'}</Button>
+          </Link>
+        }
+      />
 
       <Card className="mb-6 p-4">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -146,7 +125,7 @@ export function LogsPage({ fixedKind, embedded = false }: LogsPageProps) {
       {filtered.length === 0 ? (
         <EmptyState
           title={fixedKind === 'match' ? '아직 경기 기록이 없습니다.' : fixedKind === 'training' ? '아직 훈련 기록이 없습니다.' : '아직 기록이 없습니다.'}
-          description={fixedKind === 'match' ? '경기 결과와 전술 노트를 기록해 보세요.' : '오늘의 훈련을 기록해 보세요.'}
+          description={fixedKind === 'match' ? '경기 결과와 장면별 전술판을 기록해 보세요.' : '오늘의 훈련을 기록해 보세요.'}
           action={
             <Link to={newPath}>
               <Button>{fixedKind === 'match' ? '경기 기록 작성하기' : '훈련 기록 작성하기'}</Button>
@@ -156,7 +135,8 @@ export function LogsPage({ fixedKind, embedded = false }: LogsPageProps) {
       ) : (
         <div className="space-y-4">
           {filtered.map((log) => {
-            const linkedCount = log.id ? tacticCountByEntry.get(log.id) ?? 0 : 0
+            const segmentBoardCount = log.segments?.filter((s) => hasBoardContent(s.boardVector)).length ?? 0
+            const sceneBoardCount = log.scenes?.filter((s) => hasBoardContent(s.boardVector)).length ?? 0
             return (
               <Card key={log.id} className="p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -166,11 +146,11 @@ export function LogsPage({ fixedKind, embedded = false }: LogsPageProps) {
                         <Badge color={log.kind === 'match' ? 'sky' : 'emerald'}>{KIND_LABEL[log.kind]}</Badge>
                       ) : null}
                       <Badge>{log.kind === 'match' ? MATCH_TYPE_LABEL[log.type] : TYPE_LABEL[log.type]}</Badge>
-                      {log.kind === 'match' && linkedCount > 0 ? (
-                        <Badge color="emerald">전술 노트 {linkedCount}건</Badge>
+                      {segmentBoardCount > 0 ? (
+                        <Badge color="emerald">🎨 훈련 그림 설명 {segmentBoardCount}건</Badge>
                       ) : null}
-                      {log.boardVector && (log.boardVector.players.length > 0 || log.boardVector.strokes.length > 0 || log.boardVector.arrows.length > 0) ? (
-                        <Badge color="emerald">전술 그림</Badge>
+                      {sceneBoardCount > 0 ? (
+                        <Badge color="emerald">🎨 장면 전술판 {sceneBoardCount}건</Badge>
                       ) : null}
                       {log.handwriting && Object.keys(log.handwriting).length > 0 ? (
                         <Badge>✏️ 필기 포함</Badge>
@@ -183,9 +163,6 @@ export function LogsPage({ fixedKind, embedded = false }: LogsPageProps) {
                     <p className="mt-1 text-sm text-slate-600">
                       {formatDuration(log.minutes)} · RPE {log.rpe} · 부하 {calcLoad(log)}
                     </p>
-                    {log.boardThumb ? (
-                      <img src={log.boardThumb} alt="전술 그림" className="mt-2 h-24 rounded-lg border border-slate-200 object-contain" />
-                    ) : null}
                     {log.tags.length > 0 ? (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {log.tags.map((item) => (

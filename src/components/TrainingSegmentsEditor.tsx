@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import type { TrainingPhase, TrainingSegment } from '../db/types'
+import { emptyBoard, hasBoardContent } from '../lib/board'
 import { sumSegmentMinutes } from '../lib/stats'
 import { removeById, uid, updateById } from '../lib/utils'
+import { TacticBoard } from './TacticBoard'
 import { Button, Input, Label, Select } from './ui'
 
 const PHASE_OPTIONS: Array<{ value: TrainingPhase; label: string }> = [
@@ -19,6 +22,8 @@ interface TrainingSegmentsEditorProps {
 }
 
 export function TrainingSegmentsEditor({ value, onChange, totalMinutes = 0 }: TrainingSegmentsEditorProps) {
+  const [openBoards, setOpenBoards] = useState<Record<string, boolean>>({})
+
   const addSegment = () => {
     onChange([...value, { id: uid('segment'), phase: 'technical', minutes: 15 }])
   }
@@ -29,6 +34,10 @@ export function TrainingSegmentsEditor({ value, onChange, totalMinutes = 0 }: Tr
 
   const remove = (id: string) => {
     onChange(removeById(value, id))
+  }
+
+  const toggleBoard = (id: string) => {
+    setOpenBoards((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
   const total = sumSegmentMinutes(value)
@@ -45,72 +54,98 @@ export function TrainingSegmentsEditor({ value, onChange, totalMinutes = 0 }: Tr
 
       {value.length === 0 ? (
         <p className="text-xs text-slate-500">
-          단계를 추가해 웜업·피지컬·기술 등으로 나눠 기록할 수 있습니다.
+          단계를 추가해 웜업·피지컬·기술·전술 등으로 나누고, 필요 시 단계별 훈련 그림 설명을 함께 남길 수 있습니다.
         </p>
       ) : (
         <div className="space-y-3">
-          {value.map((segment) => (
-            <div key={segment.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="grid gap-2 sm:grid-cols-[1fr_90px_90px_auto] sm:items-end">
-                <div>
-                  <Label>단계</Label>
-                  <Select
-                    value={segment.phase}
-                    onChange={(event) => update(segment.id, { phase: event.target.value as TrainingPhase })}
-                    aria-label="단계 유형"
+          {value.map((segment) => {
+            const hasDrawing = hasBoardContent(segment.boardVector)
+            const isBoardOpen = openBoards[segment.id] ?? hasDrawing
+            return (
+              <div key={segment.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="grid gap-2 sm:grid-cols-[1fr_90px_90px_auto] sm:items-end">
+                  <div>
+                    <Label>단계</Label>
+                    <Select
+                      value={segment.phase}
+                      onChange={(event) => update(segment.id, { phase: event.target.value as TrainingPhase })}
+                      aria-label="단계 유형"
+                    >
+                      {PHASE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>시간(분)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={5}
+                      value={segment.minutes ?? ''}
+                      onChange={(event) =>
+                        update(segment.id, { minutes: event.target.value === '' ? undefined : Number(event.target.value) })
+                      }
+                      aria-label="단계 시간(분)"
+                    />
+                  </div>
+                  <div>
+                    <Label>집중도</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={segment.intensity ?? ''}
+                      onChange={(event) =>
+                        update(segment.id, { intensity: event.target.value === '' ? undefined : Number(event.target.value) })
+                      }
+                      aria-label="단계 집중도(1~5)"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => remove(segment.id)}
+                    className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                    aria-label="단계 삭제"
                   >
-                    {PHASE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
+                    삭제
+                  </button>
                 </div>
-                <div>
-                  <Label>시간(분)</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    step={5}
-                    value={segment.minutes ?? ''}
-                    onChange={(event) =>
-                      update(segment.id, { minutes: event.target.value === '' ? undefined : Number(event.target.value) })
-                    }
-                    aria-label="단계 시간(분)"
-                  />
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="단계 내용 메모"
+                      value={segment.memo ?? ''}
+                      onChange={(event) => update(segment.id, { memo: event.target.value })}
+                      aria-label="단계 메모"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleBoard(segment.id)}
+                    className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                      isBoardOpen || hasDrawing
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {isBoardOpen ? '🎨 그림 설명 닫기' : hasDrawing ? '🎨 훈련 그림 설명 (작성됨)' : '🎨 훈련 그림 설명'}
+                  </button>
                 </div>
-                <div>
-                  <Label>집중도</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={segment.intensity ?? ''}
-                    onChange={(event) =>
-                      update(segment.id, { intensity: event.target.value === '' ? undefined : Number(event.target.value) })
-                    }
-                    aria-label="단계 집중도(1~5)"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => remove(segment.id)}
-                  className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-                  aria-label="단계 삭제"
-                >
-                  삭제
-                </button>
+
+                {isBoardOpen ? (
+                  <div className="mt-3 rounded-xl border border-slate-200 bg-white p-2 sm:p-3">
+                    <TacticBoard
+                      value={segment.boardVector ?? emptyBoard()}
+                      onChange={(next) => update(segment.id, { boardVector: hasBoardContent(next) ? next : undefined })}
+                    />
+                  </div>
+                ) : null}
               </div>
-              <div className="mt-2">
-                <Input
-                  placeholder="단계 내용 메모"
-                  value={segment.memo ?? ''}
-                  onChange={(event) => update(segment.id, { memo: event.target.value })}
-                  aria-label="단계 메모"
-                />
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

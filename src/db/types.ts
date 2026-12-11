@@ -27,6 +27,7 @@ export interface TrainingSegment {
   minutes?: number
   intensity?: number
   memo?: string
+  boardVector?: BoardVector
 }
 
 export type MatchHalf = 'first' | 'second'
@@ -41,6 +42,7 @@ export interface MatchScene {
   actions: string[]
   result?: MatchSceneResult
   memo?: string
+  boardVector?: BoardVector
 }
 
 export interface LogEntry {

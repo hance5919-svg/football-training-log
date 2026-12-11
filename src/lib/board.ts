@@ -11,6 +11,16 @@ export function emptyBoard(mode: BoardMode = 'full'): BoardVector {
   }
 }
 
+export function hasBoardContent(board?: BoardVector): boolean {
+  if (!board) return false
+  return (
+    board.players.length > 0 ||
+    board.strokes.length > 0 ||
+    board.arrows.length > 0 ||
+    board.texts.length > 0
+  )
+}
+
 const FORMATIONS: Record<string, Array<[number, number, string]>> = {
   '4-4-2': [
     [0.06, 0.5, '1'],

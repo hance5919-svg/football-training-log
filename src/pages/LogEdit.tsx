@@ -22,15 +22,8 @@ export function LogEditPage({ fixedKind }: LogEditPageProps) {
   const effectiveKind = existing?.kind ?? fixedKind
   const listPath = effectiveKind === 'match' ? '/matches' : effectiveKind === 'training' ? '/training' : '/logs'
 
-  const save = async (
-    entry: Omit<LogEntry, 'id' | 'createdAt' | 'updatedAt'>,
-    options?: { openTacticAfterSave?: boolean },
-  ) => {
-    const savedId = await saveLog(entry, numericId ? existing : undefined)
-    if (options?.openTacticAfterSave) {
-      void navigate(`/tactics/new?entryId=${savedId}`)
-      return
-    }
+  const save = async (entry: Omit<LogEntry, 'id' | 'createdAt' | 'updatedAt'>) => {
+    await saveLog(entry, numericId ? existing : undefined)
     void navigate(entry.kind === 'match' ? '/matches' : '/training')
   }
 

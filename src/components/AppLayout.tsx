@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/', label: '대시보드', icon: '🏠' },
   { to: '/training', label: '훈련 기록', icon: '⚽' },
   { to: '/matches', label: '경기 기록', icon: '🏆' },
+  { to: '/tactics', label: '전술 노트', icon: '📋' },
   { to: '/mindset', label: '마인드셋', icon: '🧠' },
   { to: '/analytics', label: '분석', icon: '📊' },
   { to: '/settings', label: '설정', icon: '⚙️' },
@@ -37,7 +38,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <span className="text-base font-bold text-[#f2f1ee]">90+ 훈련일지</span>
               <span className="hidden text-xs text-[#f2f1ee]/50 sm:inline">훈련 · 경기 · 전술 · 마인드</span>
             </div>
-            <span aria-hidden="true" className="text-xs font-bold tracking-widest text-[#ff8a1c]">90+ v1.1</span>
+            <span aria-hidden="true" className="text-xs font-bold tracking-widest text-[#ff8a1c]">90+ v1.2</span>
           </div>
           <nav
             aria-label="주 메뉴"
