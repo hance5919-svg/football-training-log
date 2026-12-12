@@ -27,6 +27,7 @@ export interface TrainingSegment {
   minutes?: number
   intensity?: number
   memo?: string
+  handwriting?: string
   boardVector?: BoardVector
 }
 

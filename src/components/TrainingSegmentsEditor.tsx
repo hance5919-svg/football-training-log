@@ -3,6 +3,7 @@ import type { TrainingPhase, TrainingSegment } from '../db/types'
 import { emptyBoard, hasBoardContent } from '../lib/board'
 import { sumSegmentMinutes } from '../lib/stats'
 import { removeById, uid, updateById } from '../lib/utils'
+import { DualInputTextarea } from './DualInputTextarea'
 import { TacticBoard } from './TacticBoard'
 import { Button, Input, Label, Select } from './ui'
 
@@ -113,26 +114,30 @@ export function TrainingSegmentsEditor({ value, onChange, totalMinutes = 0 }: Tr
                     삭제
                   </button>
                 </div>
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <div className="flex-1">
-                    <Input
-                      placeholder="단계 내용 메모"
-                      value={segment.memo ?? ''}
-                      onChange={(event) => update(segment.id, { memo: event.target.value })}
-                      aria-label="단계 메모"
-                    />
+                <div className="mt-3 space-y-2">
+                  <DualInputTextarea
+                    id={`segment-memo-${segment.id}`}
+                    label="요약 메모"
+                    rows={2}
+                    placeholder="이 단계의 핵심 내용을 요약 (선택)"
+                    value={segment.memo ?? ''}
+                    onChange={(event) => update(segment.id, { memo: event.target.value })}
+                    handwritingValue={segment.handwriting}
+                    onHandwritingChange={(val) => update(segment.id, { handwriting: val })}
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => toggleBoard(segment.id)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        isBoardOpen || hasDrawing
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {isBoardOpen ? '🎨 그림 설명 닫기' : hasDrawing ? '🎨 훈련 그림 설명 (작성됨)' : '🎨 훈련 그림 설명'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleBoard(segment.id)}
-                    className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                      isBoardOpen || hasDrawing
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {isBoardOpen ? '🎨 그림 설명 닫기' : hasDrawing ? '🎨 훈련 그림 설명 (작성됨)' : '🎨 훈련 그림 설명'}
-                  </button>
                 </div>
 
                 {isBoardOpen ? (
